@@ -66,15 +66,15 @@ describe('Home（タイトル/ハブ画面）', () => {
 });
 
 describe('Decks（マイデッキ/デッキ管理）', () => {
-  it('プリセットのグリッドと作成/インポート導線が出る', () => {
+  it('プリセットは出さず、作成/インポート導線が出る', () => {
     render(<Decks />, '/decks');
     expect(document.body.textContent).toContain('マイデッキ');
-    expect(document.body.textContent).toContain('プリセットデッキ');
+    expect(document.body.textContent).not.toContain('プリセット');
     // ホームへ戻るボタン（クロス導線=「対戦へ」は撤去）
     expect(document.querySelector('.bd-head .bd-back')).toBeTruthy();
     expect(document.body.textContent).not.toContain('対戦へ');
-    // プリセットは組み込みデッキ数ぶん DeckCard が出る
-    expect(document.querySelectorAll('.deck-card').length).toBe((engine.DECKS || []).length);
+    // 保存デッキが無ければ DeckCard は0枚（組み込みデッキは出ない）
+    expect(document.querySelectorAll('.deck-card').length).toBe(0);
     expect(document.body.textContent).toContain('デッキを作成');
     expect(document.body.textContent).toContain('インポート');
   });

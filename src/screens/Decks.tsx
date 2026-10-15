@@ -1,5 +1,5 @@
 // マイデッキ（デッキ管理）画面。/decks でホームから遷移。
-// クラウド保存デッキの閲覧・編集・削除・JSONインポート・共有、みんなの共有デッキ、プリセットの閲覧/コピー編集をまとめる。
+// クラウド保存デッキの閲覧・編集・削除・JSONインポート・共有、みんなの共有デッキをまとめる（プリセットは出さない）。
 // グリッドやカードの見た目は battle.css の .select-wrap / .deck-grid / .sect-label を再利用。
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -10,8 +10,6 @@ import { DeckListModal } from '../components/deck/DeckListModal';
 import { importAndSaveDeck, deleteCloudDeck, sharedToDeck } from '../state/decks';
 import { api } from '../api/client';
 import { Icon } from '../components/ui/Icon';
-
-const TIER_RANK: Record<string, number> = { 'TIER 1': 1, 'TIER 2': 2, 'TIER 3': 3 };
 
 export default function Decks() {
   const navigate = useNavigate();
@@ -39,9 +37,6 @@ export default function Decks() {
   const G = engine.G;
 
   const custom: Deck[] = (G.customDecks || []) as Deck[];
-  const presets: Deck[] = ((engine.DECKS || []) as Deck[])
-    .slice()
-    .sort((a, b) => (TIER_RANK[a.tier || ''] || 9) - (TIER_RANK[b.tier || ''] || 9));
 
   async function onImportFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files && e.target.files[0];
@@ -102,7 +97,7 @@ export default function Decks() {
   };
 
   // マイデッキを複製して編集（元デッキは残す）。cloud/id/shared を落として渡すと
-  // ビルダー側の editId が null になり「◯◯（コピー）」として新規保存される（プリセットのコピーと同じ経路）。
+  // ビルダー側の editId が null になり「◯◯（コピー）」として新規保存される。
   const openBuilderAsCopy = (deck: Deck) => {
     const { cloud, id, shared, ...rest } = deck as any;
     openBuilder(rest as Deck);
@@ -137,7 +132,7 @@ export default function Decks() {
           <Icon.arrowLeft size={22} />
         </button>
         <span className="bd-title">マイデッキ</span>
-        <span className="bd-note">保存済みデッキの管理とプリセット</span>
+        <span className="bd-note">保存済みデッキの管理と共有</span>
       </div>
 
       <div className="decks-actions">
@@ -166,8 +161,6 @@ export default function Decks() {
         <div className="decks-empty">友達が共有したデッキがここに表示されます。</div>
       )}
 
-      <div className="sect-label">プリセットデッキ（{presets.length}）</div>
-      {grid(presets)}
 
       <DeckListModal
         deck={listDeck}
