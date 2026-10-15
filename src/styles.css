@@ -561,6 +561,7 @@ html, body, #root { height: 100%; margin: 0; }
 .hc-decks { --hc: var(--gold); --hc-glow: rgba(255, 200, 87, .34); }
 .hc-builder { --hc: var(--legal); --hc-glow: rgba(53, 227, 154, .3); }
 .hc-stats { --hc: #ff9d5c; --hc-glow: rgba(255, 157, 92, .32); }
+.hc-proxy { --hc: #e8e2d0; --hc-glow: rgba(232, 226, 208, .26); }
 
 /* 背景の漢字ウォーターマーク */
 .hc-kanji {

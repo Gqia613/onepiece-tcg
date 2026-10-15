@@ -148,9 +148,6 @@ export default function Decks() {
         <button className="decks-btn" disabled={busy} onClick={() => fileRef.current?.click()}>
           <Icon.download size={14} /> {busy ? '読み込み中…' : 'インポート（JSON）'}
         </button>
-        <button className="decks-btn" onClick={() => navigate('/proxy')}>
-          <Icon.printer size={14} /> プロキシ印刷
-        </button>
         {msg ? (
           <span style={{ fontSize: 12.5, color: msg.err ? 'var(--danger)' : 'var(--good)' }}>{msg.text}</span>
         ) : null}
@@ -197,15 +194,6 @@ export default function Decks() {
               <button className="dsm-pill gold" disabled={busy} onClick={() => copyShared(listDeck)}>
                 マイデッキにコピー
               </button>
-            ) : null}
-            {listDeck.list ? (
-              <button
-                className="dsm-pill"
-                onClick={() => {
-                  const d = listDeck; setListDeck(null);
-                  navigate('/proxy', { state: { deck: { name: d.name, leader: d.leader, list: d.list } } });
-                }}
-              >プロキシ印刷</button>
             ) : null}
           </>
         ) : null}

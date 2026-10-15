@@ -17,6 +17,8 @@ let engine: any;
 beforeAll(() => {
   // 対戦は開始しない（DeckSelect は DECKS/C だけ要る）。store に engine を流し込む。
   engine = createEngine({ ui: headlessAdapter(), timers: 'immediate', aiOn: false });
+  // デッキ選択はプリセットを出さない（マイデッキ/共有デッキのみ）→ 組み込みデッキをマイデッキとして持たせる
+  engine.G.customDecks = (engine.DECKS || []).map((d: any) => ({ ...d }));
   act(() => {
     useEngineStore.setState({ engine, version: 1, prompt: null, pick: null, atk: null, end: null, fxQueue: [], thinking: false });
   });
@@ -30,7 +32,7 @@ const listBtns = () =>
 describe('DeckSelect カードリストモーダル', () => {
   it('グリッドに全デッキが並び、選択中デッキ用の「カードリスト」ボタンが1つ出る', () => {
     render(<DeckSelect />);
-    const decks = (engine.DECKS || []).length;
+    const decks = (engine.G.customDecks || []).length;
     expect(decks).toBeGreaterThanOrEqual(9); // 組み込み7 + 新規2
     // v4: 横4列のグリッド1つ（.dsg-item がデッキ数分）＋選択中デッキのメタ行に「カードリスト」1つ
     expect(document.querySelectorAll('.dsg-item').length).toBe(decks);

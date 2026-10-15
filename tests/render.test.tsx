@@ -137,9 +137,19 @@ describe('Battle renders a populated game state', () => {
 });
 
 describe('DeckSelect renders', () => {
+  it('プリセットデッキは出さない（マイデッキが無ければグリッドは空）', () => {
+    const saved = engine.G.customDecks;
+    act(() => { engine.G.inGame = false; engine.G.customDecks = []; engine.G.sel = {}; useEngineStore.setState({ version: useEngineStore.getState().version + 1 }); });
+    render(<DeckSelect />);
+    expect(document.querySelectorAll('.dsg-item').length).toBe(0);
+    expect(document.body.textContent).not.toContain('プリセット');
+    cleanup();
+    engine.G.customDecks = saved;
+  });
+
   it('lists decks and a start button without crashing', () => {
-    // 対戦前状態に
-    act(() => { engine.G.inGame = false; useEngineStore.setState({ version: useEngineStore.getState().version + 1 }); });
+    // 対戦前状態に（組み込みデッキをマイデッキとして持たせる）
+    act(() => { engine.G.inGame = false; engine.G.customDecks = engine.DECKS.map((d: any) => ({ ...d })); useEngineStore.setState({ version: useEngineStore.getState().version + 1 }); });
     render(<DeckSelect />);
     // v4: 組み込みデッキが横4列のグリッド(.dsg-item)に並ぶ（リーダー画像は背景画像=.art）
     expect(document.querySelectorAll('.ds-grid').length).toBe(1);
@@ -150,7 +160,8 @@ describe('DeckSelect renders', () => {
 
   it('リーダー絵柄（パラレル）を選ぶとデッキ画像が絵柄番号に変わる', async () => {
     act(() => { engine.G.inGame = false; useEngineStore.setState({ version: useEngineStore.getState().version + 1 }); });
-    const d = engine.DECKS.find((x: any) => engine.artsOf(x.leader).length);
+    engine.G.customDecks = engine.DECKS.map((x: any) => ({ ...x }));
+    const d = engine.G.customDecks.find((x: any) => engine.artsOf(x.leader).length);
     expect(d).toBeTruthy();
     const orig = d.leader;
     act(() => { engine.G.sel = { me: d.id, cpu: undefined }; useEngineStore.setState({ version: useEngineStore.getState().version + 1 }); });

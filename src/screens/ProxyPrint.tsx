@@ -35,7 +35,7 @@ function setSortKey(no: string): { rank: number; num: number } {
 
 // デッキ（{leader,list}）→ 印刷行（リーダー1枚を先頭に、種別→コスト順）
 function deckRows(deck: { leader: string; list?: Record<string, number> }, C: Record<string, any>): Row[] {
-  const meta = (no: string) => C[no] || C[no.replace(/_r\d+$/, '')] || { name: no, type: 'CHAR', cost: 0 };
+  const meta = (no: string) => C[no] || C[no.replace(/_[pr]\d+$/, '')] || { name: no, type: 'CHAR', cost: 0 };
   const rows = Object.entries(deck.list || {})
     .map(([no, count]) => ({ no, count: count as number, deckCount: count as number, name: meta(no).name, type: meta(no).type, cost: meta(no).cost || 0 }))
     .sort((a, b) => (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9) || a.cost - b.cost)
@@ -180,7 +180,7 @@ export default function ProxyPrint() {
   const allSets = useMemo(() => {
     const s = new Set<string>();
     for (const no of Object.keys(C)) {
-      if (/_r\d+$/.test(no)) continue;
+      if (/_[pr]\d+$/.test(no)) continue;
       const b = C[no];
       if (!b || !b.type) continue;
       s.add(no.split('-')[0]);
@@ -193,15 +193,16 @@ export default function ProxyPrint() {
   }, [engine]);
 
   // ---- 全カード検索（エンジンの C = 全カードDB をローカルフィルタ）----
-  // ★パラレル(_rN=別イラストの同一カード)も C に別キーで入っているため除外（重複表示の原因）。
+  // ★絵違い（パラレル _pN / 再録別イラスト _rN）は本体で絞り込み・並べ替えし、本体の直後に並べる（デッキ作成と同じ）。
   //   絞り込みなし＝全カードを表示（件数上限なし・画像は loading="lazy" で遅延取得）。
   //   並びは最新弾から降順（setSortKey）。
   const searchOn = q.trim() !== '' || colorF !== null || typeF !== null || setF !== null; // クリアボタンの表示判定
   const results = useMemo(() => {
     const query = q.trim().toLowerCase();
     const out: Array<{ no: string; b: any }> = [];
+    const artBase = (no: string) => (engine?.artBaseNo ? engine.artBaseNo(no) : no.replace(/_[pr]\d+$/, ''));
     for (const no of Object.keys(C)) {
-      if (/_r\d+$/.test(no)) continue; // パラレルはノーマル版に集約
+      if (artBase(no) !== no || /_[pr]\d+$/.test(no)) continue; // 絵違いは下で本体の直後に足す
       const b = C[no];
       if (!b || !b.type) continue;
       if (typeF && b.type !== typeF) continue;
@@ -214,7 +215,8 @@ export default function ProxyPrint() {
       const ka = setSortKey(a.no), kb = setSortKey(bb.no);
       return kb.rank - ka.rank || kb.num - ka.num || a.no.localeCompare(bb.no);
     });
-    return out;
+    const artsOf = (no: string): Array<[string, string]> => (engine?.artsOf ? engine.artsOf(no) : []);
+    return out.flatMap((x) => [x, ...artsOf(x.no).map(([a]) => ({ no: a, b: x.b }))]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, colorF, typeF, setF, engine]);
 

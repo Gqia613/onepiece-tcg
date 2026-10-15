@@ -1,7 +1,7 @@
 // 対戦セットアップ画面（/battle）— v4「固定1画面 + デッキグリッド」。
 // - 画面自体はスクロールしない（グリッドが残り高さにフィットし、その枠の中だけ縦スクロール）
 // - デッキ一覧は横4列のグリッド。タップしたデッキ＝現在ステップ（①あなた/②CPU）の選択（ライブ反映・決定ボタン廃止）
-// - カスタムデッキとプリセットはタブで切替（カスタムがあればカスタムを先に表示）
+// - マイデッキと共有デッキはタブで切替（プリセットは出さない）
 // - 下部アクションバー: おまかせ即対戦 + 対戦開始（常時同じ位置＝親指域）
 // 選択状態は従来どおり engine.G.sel に持つ（start() のロジックは不変）。
 // ?solo=1 で「1人回し」モード（相手ターンも自分で操作）。画面構成は同じで、ラベルと
@@ -22,11 +22,8 @@ import { beginCpuRecording } from '../net/cpuRecorder';
 import { useAuth } from '../state/auth';
 import { useNetStore } from '../state/netStore';
 
-type DeckCat = 'custom' | 'shared' | 'preset';
-const CAT_LABEL: Record<DeckCat, string> = { custom: 'マイデッキ', shared: '共有デッキ', preset: 'プリセット' };
-
-// 元 renderSelect の tier 昇順ソート（src/60-screens-init.js:12-13）。
-const TIER_RANK: Record<string, number> = { 'TIER 1': 1, 'TIER 2': 2, 'TIER 3': 3 };
+type DeckCat = 'custom' | 'shared';
+const CAT_LABEL: Record<DeckCat, string> = { custom: 'マイデッキ', shared: '共有デッキ' };
 
 // オーラ（発光）用の実色。CSS変数だと box-shadow の色混合が効かない環境があるため直値。
 const AURA_HEX: Record<string, string> = {
@@ -84,25 +81,22 @@ export default function DeckSelect() {
   const [delDeck, setDelDeck] = useState<Deck | null>(null);   // 削除確認モーダル
   const [artDeck, setArtDeck] = useState<Deck | null>(null);   // リーダー絵柄（パラレル等）の選択モーダル
   const [step, setStep] = useState<'me' | 'cpu'>('me');        // ①あなた → ②CPU
-  const [cat, setCat] = useState<DeckCat>('preset');           // グリッドの表示カテゴリ
+  const [cat, setCat] = useState<DeckCat>('custom');           // グリッドの表示カテゴリ
   const [sharedList, setSharedList] = useState<Deck[]>([]);    // 友達の共有デッキ（CPUに持たせて練習できる）
   const catTouched = useRef(false);                            // ユーザーが手で切り替えたか
   const gridRef = useRef<HTMLDivElement | null>(null);         // デッキグリッド（選択中デッキを見える位置へ寄せる）
 
   const G = engine?.G;
 
-  const presetList: Deck[] = ((engine?.DECKS || []) as Deck[])
-    .slice()
-    .sort((a, b) => (TIER_RANK[a.tier || ''] || 9) - (TIER_RANK[b.tier || ''] || 9));
   const customList: Deck[] = ((G?.customDecks || []) as Deck[]);
   const hasCustom = customList.length > 0;
-  const allDecks: Deck[] = customList.concat(sharedList, presetList);
-  // カスタムを先に: カスタムがあるのに未操作なら custom タブを既定にする（クラウド読込は非同期のため effect で追随）
+  const allDecks: Deck[] = customList.concat(sharedList); // プリセット（engine.DECKS）は選択肢に出さない
+  // マイデッキを先に: マイデッキが無く共有デッキだけあるなら shared タブへ（クラウド読込は非同期のため effect で追随）
   useEffect(() => {
     if (hasCustom && !catTouched.current && cat !== 'custom') setCat('custom');
-    if (!hasCustom && cat === 'custom') setCat('preset');
+    if (!hasCustom && sharedList.length && cat === 'custom') setCat('shared');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasCustom]);
+  }, [hasCustom, sharedList.length]);
 
   // 友達の共有デッキを取得（CPUに持たせる/自分で使う練習用）
   useEffect(() => {
@@ -115,13 +109,12 @@ export default function DeckSelect() {
     return () => { alive = false; };
   }, [engine]);
 
-  const ordered: Deck[] = cat === 'custom' ? customList : cat === 'shared' ? sharedList : presetList;
+  const ordered: Deck[] = cat === 'custom' ? customList : sharedList;
   // 表示カテゴリの巡回順（存在するものだけ）。トグルは次のカテゴリへ回す
-  const cats: DeckCat[] = ([] as DeckCat[]).concat(hasCustom ? ['custom'] : [], sharedList.length ? ['shared'] : [], ['preset']);
+  const cats: DeckCat[] = ([] as DeckCat[]).concat(hasCustom || !sharedList.length ? ['custom'] : [], sharedList.length ? ['shared'] : []);
   const catOf = (id: string): DeckCat | null =>
     customList.some((d) => d.id === id) ? 'custom'
-    : sharedList.some((d) => d.id === id) ? 'shared'
-    : presetList.some((d) => d.id === id) ? 'preset' : null;
+    : sharedList.some((d) => d.id === id) ? 'shared' : null;
 
   const bump = () => useEngineStore.getState().bump();
 
@@ -138,17 +131,21 @@ export default function DeckSelect() {
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
   };
 
-  // 初期化: あなた=リストの先頭 / CPU=ランダム（両方埋めて即対戦できる状態から始める）
+  // 初期化: あなた=リストの先頭 / CPU=ランダム（両方埋めて即対戦できる状態から始める）。
+  // 一覧に無いデッキ（旧プリセット・削除済み）を指す選択は外す。共有デッキは非同期で届くので件数で再評価。
   useEffect(() => {
     if (!G) return;
     if (!G.sel) G.sel = {};
     let changed = false;
-    const first = (hasCustom ? customList : presetList)[0];
+    const has = (id: unknown) => allDecks.some((d) => d.id === id);
+    if (G.sel.me && !has(G.sel.me)) { G.sel.me = undefined; changed = true; }
+    if (G.sel.cpu && !has(G.sel.cpu)) { G.sel.cpu = undefined; changed = true; }
+    const first = allDecks[0];
     if (!G.sel.me && first) { G.sel.me = first.id; changed = true; }
-    if (!G.sel.cpu && presetList.length) { G.sel.cpu = presetList[Math.floor(Math.random() * presetList.length)].id; changed = true; }
+    if (!G.sel.cpu && allDecks.length) { G.sel.cpu = allDecks[Math.floor(Math.random() * allDecks.length)].id; changed = true; }
     if (changed) bump();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine]);
+  }, [engine, allDecks.length]);
 
   // ステップ切替時: そのステップで選択済みのデッキが見える位置へ寄せる。
   // 別カテゴリのデッキならタブも追随（★catの変更では発火しない＝手動のタブ切替を打ち消さない）
@@ -261,7 +258,7 @@ export default function DeckSelect() {
     catTouched.current = true;
     if (c !== cat) setCat(c); // 位置合わせと選択の付け替えは cat effect が行う
   };
-  // トグル: 存在するカテゴリを巡回（custom → shared → preset → custom …）
+  // トグル: 存在するカテゴリを巡回（custom ⇄ shared）
   const nextCat = (): DeckCat => cats[(Math.max(0, cats.indexOf(cat)) + 1) % cats.length];
 
   const seg = <V extends string>(
@@ -356,7 +353,7 @@ export default function DeckSelect() {
             </div>
           );
         })}
-        {!ordered.length ? <div className="ds-grid-empty">このカテゴリにデッキがありません</div> : null}
+        {!ordered.length ? <div className="ds-grid-empty">{cat === 'custom' ? 'マイデッキがありません。デッキ作成から作ってください' : 'このカテゴリにデッキがありません'}</div> : null}
       </div>
 
       {/* 選択中デッキ（現在ステップ）の操作（説明は出さない） */}
@@ -371,7 +368,7 @@ export default function DeckSelect() {
           </button>
         ) : null}
         {/* マイデッキ（クラウド保存）も複製して編集できる。cloud/id を落として渡す＝ビルダーは
-            上書きではなく「◯◯（コピー）」の新規保存になる（プリセットのコピーと同じ経路）。 */}
+            上書きではなく「◯◯（コピー）」の新規保存になる。 */}
         {active?.list && (active as any).cloud ? (
           <button
             className="dsm-pill gold"
@@ -424,7 +421,7 @@ export default function DeckSelect() {
         </div>
       ) : null}
 
-      {/* リーダー絵柄の変更: マイデッキはクラウドへ上書き保存／プリセット・共有デッキは今回の起動中のみ */}
+      {/* リーダー絵柄の変更: マイデッキはクラウドへ上書き保存／共有デッキは今回の起動中のみ */}
       <AnimatePresence>
         {artDeck ? (
           <ArtPicker key="ds-artpick" mode="leader"
