@@ -104,6 +104,10 @@ describe('Decks（マイデッキ/デッキ管理）', () => {
   });
 
   it('デッキカードのタップでカードリストモーダルが開く', () => {
+    act(() => {
+      engine.G.customDecks = [{ ...(engine.DECKS as any[])[0], id: 'cloud-2', name: 'タップ用デッキ', cloud: true }];
+      useEngineStore.getState().bump();
+    });
     render(<Decks />, '/decks');
     act(() => { fireEvent.click(document.querySelector('.deck-card')!); });
     expect(document.querySelector('.modal-back')).toBeTruthy();
