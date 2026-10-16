@@ -551,6 +551,7 @@
       if (f.traits && !(b.traits || []).some(t => f.traits.includes(t))) return false;
       if (f.color && !(b.color || []).includes(f.color)) return false;
       if (f.name && normName(b.name) !== normName(f.name) && !(b.aliasName && normName(b.aliasName) === normName(f.name))) return false; // 別名（「カード名をXとしても扱う」OP02-042ヤマト=光月おでん等）も一致扱い
+      if (f.nameIncludes && !normName(b.name).includes(normName(f.nameIncludes)) && !(b.aliasName && normName(b.aliasName).includes(normName(f.nameIncludes)))) return false; // 名前指定（未対応だと素通り＝ST30-001ルフィ＆エースLの+3000が全キャラに乗っていた）
       if (f.nameExcludes && normName(b.name).includes(normName(f.nameExcludes))) return false;
       if (f.minBaseCost != null && (b.cost || 0) < f.minBaseCost) return false;
       if (f.maxBaseCost != null && (b.cost || 0) > f.maxBaseCost) return false;

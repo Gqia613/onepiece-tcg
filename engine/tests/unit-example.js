@@ -1444,6 +1444,17 @@ function setupG(leaderNo){G.active='me';G.turnSeq=5;G.winner=null;const mkP=(ln,
       G._h2Parts=null; G.active='me'; }
 
     /* ===== OP-17（世界最強の戦士）回帰 ===== 正本=tools/official-full.json / 裁定=tools/official-qa.json */
+    // 例36z ST30-001 ルフィ＆エースL:【相手のターン中】「ポートガス・Ｄ・エース」と「モンキー・Ｄ・ルフィ」だけ+3000（他キャラ・リーダー自身は上がらない＝Q&A1308）
+    setupG('ST30-001'); { const P=G.players.me; const ace=mkc('ST30-007'), luffy=mkc('ST30-012'), marco=mkc('ST30-008'); P.chars=[ace,luffy,marco];
+      G.active='cpu';
+      ok(power(ace)===9000 && power(luffy)===9000, '例36z: 相手のターン中 エース/ルフィは+3000');
+      ok(power(marco)===6000, '例36z: 名前が一致しないキャラ（マルコ）は上がらない');
+      ok(power(P.leader)===6000, '例36z: リーダー自身は+3000されない（Q&A1308）');
+      G.active='me';
+      ok(power(ace)===6000 && power(luffy)===6000, '例36z: 自分のターン中は上がらない'); }
+    // 例36z2 OP02-074 サルデス:「ブルゴリ」だけ【ブロッカー】（名前フィルタが素通りで全キャラに付いていた）
+    setupG('ST30-001'); { const P=G.players.me; const sar=mkc('OP02-074'), marco=mkc('ST30-007'); P.chars=[sar,marco];
+      ok(!hasKw(marco,'blocker'), '例36z2: ブルゴリ以外は【ブロッカー】を得ない'); }
     // 例36a フルフロー: OP17-058 カイドウL【アタック時】ドン!!-1：相手キャラ1枚 このターン中-2000（宣言→アタック時効果まで実フローで通す）
     setupG('OP17-058'); { const P=G.players.me, O=G.players.cpu;
       G.active='me'; G.winner=null; G.busy=false; G.myActable=true; G.firstPlayer='me';
@@ -1546,6 +1557,15 @@ function setupG(leaderNo){G.active='me';G.turnSeq=5;G.winner=null;const mkP=(ln,
       const pb=power(P.leader);
       await runFx(C['OP17-040'].fx.onOwnLeaderAttack.fx,{side:'me',self:P.chars[0]});
       ok(P.hand.length===0 && power(P.leader)===pb+3000, '例36m: 手札1枚を捨てて自分のリーダーが このバトル中+3000'); }
+    // 例36m2 実対戦指摘: ジーベックL(OP17-039)の【アタック時】→ ニューゲート(OP17-040)の「リーダーがアタックした時」の順に解決する
+    setupG('OP17-039'); { const P=G.players.me, O=G.players.cpu;
+      G.active='me'; G.winner=null; G.busy=false; G.myActable=true; G.firstPlayer='me';
+      P.chars=[mkc('OP17-040')]; P.hand=[mkc('ST01-006'),mkc('ST01-006')]; P.deck=[mkc('ST01-006')]; P.life=[mkc('ST01-006')];
+      O.life=[mkc('ST01-006'),mkc('ST01-006')]; O.deck=[mkc('ST01-006')]; O.hand=[];
+      const order=[]; const _fxNote=fxNote; fxNote=async function(sd,label,name,no){ order.push(name); return _fxNote(sd,label,name,no); };
+      try { await declareAttack(P.leader, O.leader); } finally { fxNote=_fxNote; }
+      const iL=order.indexOf(C['OP17-039'].name), iN=order.indexOf(C['OP17-040'].name);
+      ok(iL>=0 && iN>=0 && iL<iN, '例36m2: リーダーの【アタック時】がニューゲートの効果より先に出る（'+order.join('→')+'）'); }
     // 例36n OP17-023 ナミ: 自分の《東の海》/《麦わらの一味》キャラがKOされる場合、代わりに自身をレストにできる（Q&A: 自身がKO対象でも可）
     setupG('OP17-020'); { const P=G.players.me; const nami=mkc('OP17-023'); P.chars=[nami]; P.trash=[];
       const blocked=await protectFromEffect(nami,'ko',null);

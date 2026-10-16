@@ -521,19 +521,6 @@
       if (attacker.base.type === 'LEADER' && target && target.base.type === 'CHAR') G.players[aSide]._leaderBattledTurn = G.turnSeq; // リーダーが相手キャラとバトル（OP12-020ゾロLの起動メイン条件）
       // リーダーの onLeaderAttack: このリーダーがアタックした時（vsLeaderで相手リーダー限定。cond対応。OP12-081コアラL）
       if (attacker.base.type === 'LEADER' && attacker.base.fx && attacker.base.fx.onLeaderAttack && !isNegated(attacker)) { const cfg = attacker.base.fx.onLeaderAttack; if ((!cfg.vsLeader || (target && target.base.type === 'LEADER')) && (!cfg.cond || checkCond(cfg.cond, aSide, attacker))) await runFx(cfg.fx, { self: attacker, side: aSide }); }
-      // 自分のリーダーがアタックした時に反応する自分のキャラ（onOwnLeaderAttack。OP17-040ニューゲート＝【ターン1回】アタックした時/された時）。
-      //   「された時」側は onOppAttack が担当（公式Q&A: ブロッカー/カウンターより前＝【相手のアタック時】と同じタイミング）。
-      if (attacker.base.type === 'LEADER') {
-        for (const c of G.players[aSide].chars) {
-          const cfg = c.base.fx && c.base.fx.onOwnLeaderAttack; if (!cfg || isNegated(c)) continue;
-          if (cfg.cond && !checkCond(cfg.cond, aSide, c)) continue;
-          if (cfg.once === 'turn' && c._ownLdrAtkTurn === G.turnSeq) continue;
-          const prevOnce = c._ownLdrAtkTurn; if (cfg.once === 'turn') c._ownLdrAtkTurn = G.turnSeq;
-          const lctx = { self: c, side: aSide, attacker, target };
-          await fxNote(aSide, '自分のリーダーのアタック時', c.base.name); await runFx(cfg.fx, lctx);
-          if (cfg.once === 'turn' && lctx._declined && !lctx._committed) c._ownLdrAtkTurn = prevOnce; // 辞退なら【ターン1回】未消費
-        }
-      }
       // このキャラがレストになった時（アタック宣言でレスト）の誘発
       await fireSelfRested(attacker, 'attack');
       flog(aSide, `「${attacker.base.name}」が${target.base.type === 'LEADER' ? 'リーダー' : '「' + target.base.name + '」'}にアタック`);
@@ -551,6 +538,20 @@
         }
       }
       if (!isNegated(G.players[aSide].leader)) await leaderOnAttack(attacker);
+      // 自分のリーダーがアタックした時に反応する自分のキャラ（onOwnLeaderAttack。OP17-040ニューゲート＝【ターン1回】アタックした時/された時）。
+      //   ★リーダー自身の【アタック時】（OP17-039ジーベックL等）の後に解決する（同時誘発はターンプレイヤーが順番を選べる＝リーダーを先にする。実対戦指摘）。
+      //   「された時」側は onOppAttack が担当（公式Q&A: ブロッカー/カウンターより前＝【相手のアタック時】と同じタイミング）。
+      if (attacker.base.type === 'LEADER') {
+        for (const c of G.players[aSide].chars) {
+          const cfg = c.base.fx && c.base.fx.onOwnLeaderAttack; if (!cfg || isNegated(c)) continue;
+          if (cfg.cond && !checkCond(cfg.cond, aSide, c)) continue;
+          if (cfg.once === 'turn' && c._ownLdrAtkTurn === G.turnSeq) continue;
+          const prevOnce = c._ownLdrAtkTurn; if (cfg.once === 'turn') c._ownLdrAtkTurn = G.turnSeq;
+          const lctx = { self: c, side: aSide, attacker, target };
+          await fxNote(aSide, '自分のリーダーのアタック時', c.base.name); await runFx(cfg.fx, lctx);
+          if (cfg.once === 'turn' && lctx._declined && !lctx._committed) c._ownLdrAtkTurn = prevOnce; // 辞退なら【ターン1回】未消費
+        }
+      }
       // 【相手のアタック時】防御側キャラ＋リーダーの誘発（onceゲート: fx内のopに once:'turn' があればそのカードはターン1回）
       for (const c of [G.players[dSide].leader, ...G.players[dSide].chars]) {
         if (c.base.fx && c.base.fx.onOppAttack && !isNegated(c)) {
