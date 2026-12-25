@@ -4,6 +4,7 @@
 import { motion } from 'framer-motion';
 import { IMG } from '../../engine/img';
 import type { Deck } from '../../engine/types';
+import { BanBadge } from './BanNotice';
 
 // フリーアイコン（Feather Icons / MITライセンス）をインラインSVGで同梱（外部リクエストなし・currentColorでボタン色を継承）。
 const ICON = { flex: '0 0 auto', display: 'block' } as const;
@@ -94,6 +95,7 @@ export function DeckCard({ deck, selected, onSelect, onDelete, onShowList, onEdi
       {/* 常にカード画像を表示（ホバー時の解説オーバーレイ deck-pop は廃止） */}
       <div className="art" style={{ backgroundImage: `url('${IMG(deck.leader)}')` }}>
         <div className="scrim" />
+        <BanBadge deck={deck} />
         <div className="art-nm">{deck.name}</div>
       </div>
     </motion.div>

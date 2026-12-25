@@ -5,6 +5,7 @@ import { useNetStore } from '../state/netStore';
 import { Side } from '../components/battle/Side';
 import { Hand } from '../components/battle/Hand';
 import { Controls } from '../components/battle/Controls';
+import { FrameReplayBar } from '../components/battle/FrameReplayBar';
 
 export default function Battle() {
   const engine = useEngineStore((s) => s.engine);
@@ -33,6 +34,7 @@ export default function Battle() {
         <Side side={mySeat} />
         <Hand />
         <Controls />
+        <FrameReplayBar />
       </div>
     </div>
   );

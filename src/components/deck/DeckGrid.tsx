@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Deck } from '../../engine/types';
 import { IMG } from '../../engine/img';
 import { Icon } from '../ui/Icon';
+import { BanBadge } from './BanNotice';
 
 const AURA_HEX: Record<string, string> = {
   赤: '#d2473f', 緑: '#2f9e63', 青: '#3a7fc9', 紫: '#9a57d4', 黒: '#7a8496', 黄: '#c9b03a',
@@ -82,6 +83,7 @@ export function DeckGrid({ customList, presetList, selectedId, onSelect }: {
             {d.tier ? <div className="dsc-tier">{d.tier}</div> : null}
             <div className="art" style={{ backgroundImage: `url('${IMG(d.leader)}')` }}>
               <div className="scrim" />
+              <BanBadge deck={d} />
               <div className="art-nm">{d.name}</div>
             </div>
           </div>

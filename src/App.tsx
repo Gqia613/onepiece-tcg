@@ -33,6 +33,8 @@ import { NetOverlay } from './components/fx/NetOverlay';
 import { TimeBar } from './components/fx/TimeBar';
 import { EmoteLayer } from './components/fx/EmoteLayer';
 import { NetSideEffects } from './components/fx/NetSideEffects';
+import { FrameReplayGuard } from './components/battle/FrameReplayBar';
+import { useFrameReplay } from './net/frameReplay';
 import { ReplayBar } from './components/fx/ReplayBar';
 import { LethalCutIn } from './components/fx/LethalCutIn';
 import { SummonCutIn } from './components/fx/SummonCutIn';
@@ -216,7 +218,8 @@ function Shell({ username, logout }: { username: string; logout: () => void }) {
     const net = useNetStore.getState();
     if (net.replayActive) {
       setMenuOpen(false);
-      navigate('/online'); // 遷移するだけ。停止と後片付けは ReplayBar の不変条件エフェクトが担う
+      const fr = useFrameReplay.getState();
+      navigate(fr.active ? fr.exitTo : '/online'); // 遷移するだけ。停止と後片付けは ReplayBar / FrameReplayGuard の不変条件エフェクトが担う
       return;
     }
     if (net.spectating) {
@@ -382,6 +385,7 @@ function Shell({ username, logout }: { username: string; logout: () => void }) {
       <EmoteLayer />
       <NetSideEffects />
       <ReplayBar />
+      <FrameReplayGuard />
     </div>
   );
 }

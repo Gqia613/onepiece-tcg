@@ -1,4 +1,6 @@
 // バックエンド(/api/*)への薄いfetchラッパ。Cookie(セッション)は同一オリジンで自動付与。
+import type { CpuReplay } from '../net/cpuRecorder';
+
 export type ApiError = { error: string; status: number };
 
 async function req<T>(path: string, opts: RequestInit = {}): Promise<T> {
@@ -22,6 +24,10 @@ export type SharedDeck = { id: string; name: string; leader: string; list: Recor
 export type StatsMatchRow = {
   id: number; host_uid: string; guest_uid: string; host_name: string; guest_name: string;
   host_leader: string; guest_leader: string; winner: 'host' | 'guest' | 'draw';
+  reason: string | null; turns: number | null; created_at: string; has_replay?: number;
+};
+export type CpuMatchRow = {
+  id: number; leader: string; cpu_leader: string; winner: 'host' | 'guest' | 'draw';
   reason: string | null; turns: number | null; created_at: string; has_replay?: number;
 };
 export type UserSettings = { muted: boolean; bgmOn: boolean; bgmVolume: number; bgmTrack: string };
@@ -50,6 +56,10 @@ export const api = {
   matchStats: () => req<{ matches: StatsMatchRow[] }>('/api/match/stats'),
   matchReplay: (id: number) =>
     req<{ id: number; viewerSeat: 'host' | 'guest'; replay: any }>('/api/match/replay?id=' + id),
+
+  // ---- CPU対戦の履歴（自分の分だけ）----
+  cpuMatches: () => req<{ matches: CpuMatchRow[] }>('/api/match/cpu'),
+  cpuReplay: (id: number) => req<CpuReplay & { id: number }>('/api/match/cpu?id=' + id),
 
   // ---- アカウントごとの設定（効果音/BGM）----
   getSettings: () => req<{ settings: UserSettings }>('/api/settings'),

@@ -1,0 +1,89 @@
+/* 追加機能の見た目（禁止・制限の注意書き／デッキリストの貼り付け／試し引き／一手戻す／リプレイの操作バー）。
+   battle.css は元エンジンの CSS を写したものなので、新しい部品はここに置く。 */
+
+/* ---- 禁止・制限 ---- */
+.ban-notice {
+  display: flex; flex-direction: column; gap: 2px; margin: 6px 0; padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--danger-glow, #ff6a4d); background: rgba(255, 106, 77, .1);
+  font-size: 12px; line-height: 1.55; color: var(--ink); text-align: left;
+}
+.ban-notice b { color: var(--danger-glow, #ff6a4d); }
+.ban-notice a { color: var(--muted); font-size: 11px; text-decoration: underline; align-self: flex-start; }
+.ban-badge {
+  position: absolute; left: 6px; bottom: 34px; z-index: 6; padding: 2px 7px; border-radius: 999px;
+  background: #b3261e; color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; pointer-events: none;
+}
+.bd-tile .ban-badge, .bd-leader .ban-badge { left: 4px; bottom: 4px; }
+.dsg-item { position: relative; }
+
+/* ---- 貼り付け ---- */
+.ds-confirm.dti-modal { width: min(94vw, 520px); max-width: none; max-height: 90vh; overflow-y: auto; text-align: left; border-color: var(--surface-edge); }
+.ds-confirm.dti-modal h3 { color: var(--ink); }
+.dti-text {
+  width: 100%; height: 168px; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; resize: vertical;
+  border: 1px solid var(--surface-edge); background: var(--ocean-850); color: var(--ink);
+  font: 16px/1.5 ui-monospace, Menlo, monospace; /* 16px 未満だと iPhone で画面が拡大される */
+}
+.dti-read { margin: 10px 0; font-size: 13px; line-height: 1.7; color: var(--ink); }
+.dti-bad { color: var(--danger-glow, #ff6a4d); font-size: 12.5px; }
+.dti-name { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+.dti-btns { flex-wrap: wrap; }
+.dsm-pill:disabled { opacity: .45; cursor: default; }
+
+/* ---- 試し引き ---- */
+.td-modal h2 { margin-bottom: 4px; }
+.td-label { margin: 12px 0 6px; font-size: 12px; font-weight: 800; color: var(--gold-soft); }
+.td-empty { font-size: 12px; color: var(--muted); }
+.td-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.td-card {
+  position: relative; aspect-ratio: 5 / 7; padding: 0; border: 1px solid var(--surface-edge); border-radius: 6px; overflow: hidden;
+  background: #0c1826; color: var(--ink); cursor: zoom-in;
+}
+.td-card span { position: absolute; inset: 4px; font-size: 10px; line-height: 1.3; display: flex; align-items: center; justify-content: center; text-align: center; }
+.td-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.td-actions { justify-content: flex-start; margin-top: 14px; }
+
+/* ---- 一手戻す ---- */
+.undobtn { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---- CPU戦リプレイの操作欄 ---- */
+.framebar {
+  position: relative; z-index: 60; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box;
+  width: min(100%, 620px); margin: 4px auto 0; padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: 12px; border: 1px solid var(--gold-dim); background: linear-gradient(180deg, var(--ocean-800), var(--ocean-850));
+}
+.fb-text { display: flex; gap: 8px; height: 34px; overflow: hidden; font-size: 12px; line-height: 17px; color: var(--ink); }
+.fb-text b { flex: 0 0 auto; color: var(--gold-soft); }
+.fb-text span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fb-text .fb-result { color: var(--gold-soft); font-weight: 800; font-size: 14px; }
+.fb-slider { width: 100%; margin: 0; accent-color: var(--gold); touch-action: none; }
+.fb-btns { display: flex; align-items: center; justify-content: center; gap: 5px; }
+.fb-btns button {
+  min-width: 34px; height: 34px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--surface-edge); background: rgba(10, 22, 34, .92);
+  color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+.fb-btns button.main { border-color: var(--gold-dim); color: var(--gold-soft); min-width: 42px; }
+.fb-btns button.quit { color: var(--danger-glow, #ff6a4d); }
+.fb-btns button:disabled { opacity: .35; cursor: default; }
+.fb-count { min-width: 56px; text-align: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---- 戦績: CPU対戦の履歴 ---- */
+.cpu-row { display: flex; align-items: center; gap: 8px; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+.cr-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+.cr-date { flex: 0 0 74px; font-size: 10.5px; color: var(--muted); }
+.cr-vs { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); }
+.cr-res { flex: 0 0 30px; font-size: 11.5px; color: var(--muted); }
+.cr-res.win { color: var(--good, #48c98a); }
+.cr-res.lose { color: var(--danger-glow, #ff6a4d); }
+.cr-name { flex: 1 1 0; min-width: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-note { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); }
+.cr-play { flex: 0 0 auto; padding: 3px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; }
+.cr-none { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); }
+@media (max-width: 560px) {
+  .cpu-row { gap: 6px; }
+  .cpu-row .cr-note { display: none; }
+  .cr-head { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .cr-date, .cr-res { flex: 0 0 auto; }
+  .cr-name { font-size: 10.5px; line-height: 1.3; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .cpu-row .cr-play { padding: 3px 8px; min-height: 36px; }
+}

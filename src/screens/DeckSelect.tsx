@@ -15,10 +15,12 @@ import type { Deck } from '../engine/types';
 import { IMG } from '../engine/img';
 import { DeckListModal } from '../components/deck/DeckListModal';
 import { ArtPicker, artOptions } from '../components/deck/ArtPicker';
+import { BanBadge } from '../components/deck/BanNotice';
 import { Icon } from '../components/ui/Icon';
 import { deleteCloudDeck, sharedToDeck, saveBuilderDeck } from '../state/decks';
 import { api } from '../api/client';
 import { beginCpuRecording } from '../net/cpuRecorder';
+import { clearUndo } from '../net/undo';
 import { useAuth } from '../state/auth';
 import { useNetStore } from '../state/netStore';
 
@@ -184,6 +186,7 @@ export default function DeckSelect() {
     const e = engine!;
     // 進行中の対戦が残っていたら破棄してから開始（/battle へ直接来た場合の保険）
     if (e.G.inGame) { try { e.backToSelect?.(); } catch { /* ignore */ } }
+    clearUndo(); // 前の対戦へは戻さない
     // モード確定: 1人回しは両席とも人間（CPU AI を一切走らせない）＝盤面の席は手番側へ追従する。
     const net = useNetStore.getState();
     net.setSolo(solo);
@@ -348,6 +351,7 @@ export default function DeckSelect() {
               ) : null}
               <div className="art" style={{ backgroundImage: `url('${IMG(d.leader)}')` }}>
                 <div className="scrim" />
+                <BanBadge deck={d} />
                 <div className="art-nm">{d.name}</div>
               </div>
             </div>

@@ -13,6 +13,8 @@ import { useEngineStore } from '../../state/engineStore';
 import { useNetStore, seatLabel } from '../../state/netStore';
 import { requestRematch, requestLobby, leaveOnline } from '../../net/onlineGame';
 import { leaveSpectate } from '../../net/spectate';
+import { lastCpuReplay } from '../../net/cpuRecorder';
+import { startFrameReplay } from '../../net/frameReplay';
 
 // 元 _esMotes(): 勝利の上昇する金粉。9個・ランダム位置/サイズ/速度。
 function makeMotes() {
@@ -152,9 +154,12 @@ export function EndScreen() {
                 </button>
               </div>
             ) : (
-              <button className="es-btn" onClick={onReplay}>
-                もう一度プレイ
-              </button>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <button className="es-btn" onClick={onReplay}>もう一度プレイ</button>
+                {!solo && lastCpuReplay() ? (
+                  <button className="es-btn" style={{ opacity: 0.85 }} onClick={() => { const r = lastCpuReplay(); if (r) startFrameReplay(r, '/battle'); }}>この対戦を見返す</button>
+                ) : null}
+              </div>
             )}
           </div>
         </motion.div>

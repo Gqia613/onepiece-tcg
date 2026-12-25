@@ -11,6 +11,7 @@ import { useEngineStore } from '../../state/engineStore';
 import { useNetStore } from '../../state/netStore';
 import { uiDispatch } from '../../net/dispatch';
 import { recordCpuInput } from '../../net/cpuRecorder';
+import { canUndo, markUndoPoint, undoOnce, useUndoStore } from '../../net/undo';
 import { Icon } from '../ui/Icon';
 
 export function Controls() {
@@ -25,6 +26,7 @@ export function Controls() {
   const spectating = useNetStore((s) => s.spectating);
   const solo = useNetStore((s) => s.solo); // 1人回し＝両席とも自分が操作（mySeat は手番へ追従）
   useEngineStore((s) => s.version); // 再描画トリガ（値は使わないが購読）
+  useUndoStore((s) => s.count);
   if (!engine) return null;
   if (replay || spectating) return null; // リプレイ中は ReplayBar が担当・観戦中は操作UIなし
   const G = engine.G;
@@ -96,7 +98,7 @@ export function Controls() {
       const ok = await engine.confirmUse(mySeat, 'ターンを終了しますか？', text, 'ターンを終了する', 'まだ続ける', { local: true });
       if (!ok) return;
       if (online) void uiDispatch({ t: 'endTurn' });
-      else { recordCpuInput({ t: 'endTurn' }); void engine.uiEndTurn(mySeat); }
+      else { markUndoPoint(engine); recordCpuInput({ t: 'endTurn' }); void engine.uiEndTurn(mySeat); }
     };
     // 「このターンはキャラを登場できない」等の全体制限は、手札が丸ごとグレーになるだけで理由が見えない
     // （例: OP14-020ミホークLの起動メイン）。制限中だけヒントバーで理由を常時表示する。
@@ -116,6 +118,11 @@ export function Controls() {
             <span className="hb-chip warn">⚠ {banMsg}</span>
           </div>
         )}
+        {canUndo(engine) ? (
+          <button className="phasebtn ghost undobtn" title="直前の自分の操作の前に戻す" onClick={() => { undoOnce(engine); }}>
+            <Icon.rotateCcw size={13} />一手戻す
+          </button>
+        ) : null}
         <button className="phasebtn go" onClick={() => { void confirmEndTurn(); }}>
           ターン終了
         </button>

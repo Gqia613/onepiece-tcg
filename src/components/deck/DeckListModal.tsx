@@ -6,6 +6,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IMG_SM, IMG_RAW } from '../../engine/img';
 import { ZoomView } from './CardZoom';
 import type { Deck } from '../../engine/types';
+import { useEngineStore } from '../../state/engineStore';
+import { baseNo } from '../../engine/banlist';
+import { deckToText } from '../../engine/deckText';
+import { BanNotice } from './BanNotice';
+import { TestDraw } from './TestDraw';
 
 const TYPE_ORDER: Record<string, number> = { LEADER: 0, CHAR: 1, EVENT: 2, STAGE: 3 };
 const COLOR_HEX: Record<string, string> = {
@@ -56,8 +61,10 @@ export function DeckListModal({ deck, C, onClose, onEdit, editLabel, onDelete, a
 }) {
   const open = !!deck;
   const [zoom, setZoom] = useState<{ no: string; name: string } | null>(null); // タップ拡大中のカード
+  const [testing, setTesting] = useState(false); // 試し引き
+  const [copied, setCopied] = useState<'ok' | 'ng' | null>(null); // テキストでコピーの結果
   // 別デッキを開いた/閉じたら拡大状態をリセット（前回の拡大が残らないように）。
-  useEffect(() => { setZoom(null); }, [deck?.id, open]);
+  useEffect(() => { setZoom(null); setTesting(false); setCopied(null); }, [deck?.id, open]);
   const list = (deck?.list || {}) as Record<string, number>;
 
   // list（{no:枚数}）を engine.C のメタで解決し、種別→コスト→パワーで並べる。
@@ -77,6 +84,14 @@ export function DeckListModal({ deck, C, onClose, onEdit, editLabel, onDelete, a
   const charN = nOf('CHAR'), eventN = nOf('EVENT'), stageN = nOf('STAGE');
   const colors = deck?.colors || deck?.color || [];
   const leader = deck ? (C[deck.leader] || { no: deck.leader, name: deck.leader }) : null;
+
+  const copyText = async () => {
+    if (!deck) return;
+    const eng = useEngineStore.getState().engine;
+    const text = deckToText({ leader: deck.leader, list }, C, (no) => (eng ? baseNo(eng, no) : no));
+    try { await navigator.clipboard.writeText(text); setCopied('ok'); } catch { setCopied('ng'); }
+    setTimeout(() => setCopied(null), 2000);
+  };
 
   const section = (type: 'CHAR' | 'EVENT' | 'STAGE', label: string) => {
     const es = entries.filter((e) => e.b.type === type);
@@ -138,8 +153,11 @@ export function DeckListModal({ deck, C, onClose, onEdit, editLabel, onDelete, a
             </div>
 
             {/* 操作（編集/削除/共有など）: タイル上のアイコンを廃止し、モーダルに集約 */}
-            {(onEdit || onDelete || actions) ? (
+            <BanNotice deck={deck} />
+            {(onEdit || onDelete || actions || total > 0) ? (
               <div className="dsm-actions" style={{ justifyContent: 'flex-start', margin: '10px 0 2px' }}>
+                {total > 0 ? <button className="dsm-pill" onClick={() => setTesting(true)}>試し引き</button> : null}
+                {total > 0 ? <button className="dsm-pill" onClick={() => { void copyText(); }}>{copied === 'ok' ? 'コピーしました' : copied === 'ng' ? 'コピーできませんでした' : 'リストをコピー'}</button> : null}
                 {onEdit ? <button className="dsm-pill gold" onClick={onEdit}>{editLabel || '編集'}</button> : null}
                 {actions}
                 {onDelete ? <button className="dsm-pill danger" onClick={onDelete}>削除</button> : null}
@@ -152,6 +170,7 @@ export function DeckListModal({ deck, C, onClose, onEdit, editLabel, onDelete, a
           </motion.div>
 
           {/* タップ拡大オーバーレイ（.modal の上・全面）。再タップで戻る（登場アニメのみ・退場は即時）。 */}
+          {testing && deck ? <TestDraw deck={{ leader: deck.leader, list }} onClose={() => setTesting(false)} /> : null}
           {zoom ? <ZoomView key={zoom.no} no={zoom.no} name={zoom.name} onClose={() => setZoom(null)} /> : null}
         </motion.div>
       ) : null}

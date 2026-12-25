@@ -9,6 +9,10 @@ import { useEngineStore } from '../state/engineStore';
 import { IMG } from '../engine/img';
 import { saveBuilderDeck } from '../state/decks';
 import { ZoomView } from '../components/deck/CardZoom';
+import { BanNotice } from '../components/deck/BanNotice';
+import { TestDraw } from '../components/deck/TestDraw';
+import { baseNo, isBannedCard } from '../engine/banlist';
+import { deckToText } from '../engine/deckText';
 import { Icon } from '../components/ui/Icon';
 
 const COLOR_HEX: Record<string, string> = {
@@ -72,7 +76,7 @@ export default function DeckBuilder() {
   const editId: string | null = builderDeck && (builderDeck as any).cloud ? builderDeck.id : null;
   const [leaderNo, setLeaderNo] = useState<string | null>(builderDeck?.leader ?? null);
   const [list, setList] = useState<Record<string, number>>({ ...(builderDeck?.list || {}) });
-  const [name, setName] = useState(builderDeck ? (editId ? builderDeck.name : builderDeck.name + '（コピー）') : '');
+  const [name, setName] = useState(builderDeck ? (editId || (builderDeck as any).draft ? builderDeck.name : builderDeck.name + '（コピー）') : ''); // draft=貼り付けたリスト（コピー元が無い）
   const [typeFilter, setTypeFilter] = useState('all');
   const [colorFilter, setColorFilter] = useState('all');
   const [packFilter, setPackFilter] = useState('all');
@@ -84,6 +88,7 @@ export default function DeckBuilder() {
   const [leaderOpen, setLeaderOpen] = useState(!builderDeck?.leader); // リーダー選択セクションの展開状態（選択後は自動で畳む）
   const [showList, setShowList] = useState(true); // デッキ内容リスト（右パネル/モバイルのstickyバー内）の表示
   const [zoom, setZoom] = useState<{ no: string; name: string } | null>(null);
+  const [testing, setTesting] = useState(false); // 試し引き
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; err?: boolean } | null>(null);
   // 「トップへ」FAB: 実際のスクロール枠は .bd-wrap（#screen は overflow:hidden）なので
@@ -106,6 +111,9 @@ export default function DeckBuilder() {
   const leaderColors = (no: string | null): string[] => (no && C[no] && C[no].color) || [];
   const cardLegalForLeader = (no: string, lno: string | null) => {
     const c = C[no]; if (!c || c.type === 'LEADER') return false;
+    // 「ルール上、自分は特徴《X》を持つカードしかデッキに入れることができない」リーダー（ST37-001）。エンジンの leaderOnlyTrait と同じ判定
+    const only = /特徴《(.+?)》を持つカードしかデッキに入れることができない/.exec((lno && C[lno] && C[lno].text) || '')?.[1];
+    if (only && !(c.traits || []).includes(only)) return false;
     const lc = leaderColors(lno);
     return (c.color || []).some((col: string) => lc.includes(col));
   };
@@ -220,6 +228,14 @@ export default function DeckBuilder() {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
+  async function copyText() {
+    if (!leaderNo) return;
+    try {
+      await navigator.clipboard.writeText(deckToText({ leader: leaderNo, list }, C, (no) => baseNo(engine!, no)));
+      setMsg({ text: 'デッキリストをコピーしました' });
+    } catch { setMsg({ text: 'コピーできませんでした', err: true }); }
+  }
+
   // 弾セレクトの中身: カテゴリ見出し付き（ブースターパックが一番上）。list は byPackNew 済み＝各群も新しい弾が上。
   const packOptions = (list: string[]) => {
     const rest = list.filter((p) => !PACK_GROUPS.some((g) => g.test(p)));
@@ -303,9 +319,12 @@ export default function DeckBuilder() {
               {validate.ok ? <><Icon.check size={13} style={{ marginRight: 4, verticalAlign: '-2px' }} />構築OK</> : (validate.errors && validate.errors.join(' / ')) || '構築中'}
             </div>
             <button className="bd-save" disabled={!validate.ok || saving} onClick={save}>{saving ? '保存中…' : (editId ? '上書き保存' : '保存')}</button>
+            <button className="bd-exp" disabled={total < 5} onClick={() => setTesting(true)}>試し引き</button>
+            <button className="bd-exp" onClick={() => { void copyText(); }}>リストをコピー</button>
             <button className="bd-exp" onClick={exportJSON}>JSON書き出し</button>
           </div>
           {msg ? <div style={{ fontSize: 12.5, color: msg.err ? 'var(--danger)' : 'var(--good)', padding: '2px 4px' }}>{msg.text}</div> : null}
+          <BanNotice deck={{ leader: leaderNo, list }} />
           <div className="bd-st-list-head" role="button" onClick={() => setShowList((v) => !v)}>
             {showList ? <Icon.chevronDown size={12} style={{ verticalAlign: '-1px' }} /> : <Icon.chevronRight size={12} style={{ verticalAlign: '-1px' }} />} デッキ内容（{kinds}種）<span className="bd-lh-hint">タップで{showList ? '隠す' : '表示'}</span>
           </div>
@@ -363,6 +382,7 @@ export default function DeckBuilder() {
               <div className={'bd-leader' + (leaderNo === no ? ' sel' : '')} key={no} title={C[no].name} onClick={() => pickLeader(no)}>
                 <div className="bd-lart">
                   <BdImg no={no} name={C[no].name} />
+                  {isBannedCard(engine, no) ? <span className="ban-badge">禁止</span> : null}
                   <button className="bd-zoom" title="拡大" onClick={(e) => { e.stopPropagation(); setZoom({ no, name: C[no].name }); }} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Icon.search size={13} /></button>
                 </div>
                 <span>{C[no].name}</span>
@@ -408,6 +428,7 @@ export default function DeckBuilder() {
                     <div className="bd-art" onClick={() => setZoom({ no, name: c.name })}>
                       <BdImg no={no} name={c.name} />
                       <span className="bd-cost">{c.cost != null ? c.cost : '-'}</span>
+                      {isBannedCard(engine, no) ? <span className="ban-badge">禁止</span> : null}
                     </div>
                     <div className="bd-nm" title={c.name}>{c.name}</div>
                     <div className="bd-sub">{TYPE_JA[c.type] || c.type}{c.power ? ' P' + c.power : ''}{c.counter ? ' +' + c.counter : ''}</div>
@@ -442,6 +463,8 @@ export default function DeckBuilder() {
       >
         <Icon.arrowUp size={22} />
       </button>
+
+      {testing && leaderNo ? <TestDraw deck={{ leader: leaderNo, list }} onClose={() => setTesting(false)} /> : null}
 
       {/* カード拡大オーバーレイ */}
       <AnimatePresence>

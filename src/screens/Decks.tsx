@@ -7,6 +7,7 @@ import { useEngineStore } from '../state/engineStore';
 import type { Deck } from '../engine/types';
 import { DeckCard } from '../components/deck/DeckCard';
 import { DeckListModal } from '../components/deck/DeckListModal';
+import { DeckTextImport } from '../components/deck/DeckTextImport';
 import { importAndSaveDeck, deleteCloudDeck, sharedToDeck } from '../state/decks';
 import { api } from '../api/client';
 import { Icon } from '../components/ui/Icon';
@@ -20,6 +21,7 @@ export default function Decks() {
   const [busy, setBusy] = useState(false);
   const [listDeck, setListDeck] = useState<Deck | null>(null); // カードリスト表示中のデッキ
   const [delDeck, setDelDeck] = useState<Deck | null>(null);   // 削除確認モーダル対象
+  const [pasting, setPasting] = useState(false);               // デッキリストの貼り付け
   const [shared, setShared] = useState<Deck[]>([]);            // 友達の共有デッキ（Deck形・tier=所有者名）
 
   // 友達の共有デッキを取得（画面表示ごとに最新化）
@@ -140,6 +142,9 @@ export default function Decks() {
         <button className="decks-btn gold" onClick={() => openBuilder()}>
           <Icon.tool size={14} /> デッキを作成
         </button>
+        <button className="decks-btn" onClick={() => { setMsg(null); setPasting(true); }}>
+          <Icon.layers size={14} /> リストを貼り付け
+        </button>
         <button className="decks-btn" disabled={busy} onClick={() => fileRef.current?.click()}>
           <Icon.download size={14} /> {busy ? '読み込み中…' : 'インポート（JSON）'}
         </button>
@@ -191,6 +196,14 @@ export default function Decks() {
           </>
         ) : null}
       />
+
+      {pasting ? (
+        <DeckTextImport
+          onClose={() => setPasting(false)}
+          onSaved={(d) => { setPasting(false); setMsg({ text: `「${d.name}」を保存しました` }); useEngineStore.getState().bump(); }}
+          onOpenBuilder={(d) => { setPasting(false); openBuilder({ ...d, id: '', draft: true } as any); }}
+        />
+      ) : null}
 
       {/* 削除確認（DeckSelectと同デザイン） */}
       {delDeck ? (

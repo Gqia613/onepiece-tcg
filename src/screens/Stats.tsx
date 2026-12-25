@@ -3,13 +3,14 @@
 // リーダー相性マトリクス・プレイヤー別成績・対戦履歴（リプレイ再生つき）を表示する。
 // 集計は件数が小さい（私的グループ）前提でクライアント側で行う。
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useEngineStore } from '../state/engineStore';
 import { useAuth } from '../state/auth';
-import { api, type StatsMatchRow } from '../api/client';
+import { api, type CpuMatchRow, type StatsMatchRow } from '../api/client';
 import { IMG_SM, IMG_RAW } from '../engine/img';
 import { Icon } from '../components/ui/Icon';
 import { startReplay } from '../net/replay';
+import { startFrameReplay } from '../net/frameReplay';
 
 type Rec = { w: number; l: number; d: number };
 const newRec = (): Rec => ({ w: 0, l: 0, d: 0 });
@@ -99,8 +100,62 @@ export function aggregateMatches(rows: StatsMatchRow[]) {
   return { leader, cell, player, names, pairs, leaders };
 }
 
+// 自分の CPU対戦の履歴。盤面の記録がある対戦だけ再生できる
+function CpuHistory({ lname, onError }: { lname: (no: string) => string; onError: (e: string | null) => void }) {
+  const navigate = useNavigate();
+  const [rows, setRows] = useState<CpuMatchRow[] | null>(null);
+  const [loadingId, setLoadingId] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    api.cpuMatches()
+      .then(({ matches }) => { if (alive) setRows(matches || []); })
+      .catch(() => { if (alive) { setRows([]); onError('CPU対戦の履歴を取得できませんでした'); } });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function play(id: number) {
+    setLoadingId(id); onError(null);
+    try {
+      const r = await api.cpuReplay(id);
+      startFrameReplay(r, '/stats?tab=cpu');
+      navigate('/battle/play');
+    } catch {
+      onError('リプレイを取得できませんでした');
+      setLoadingId(null);
+    }
+  }
+
+  if (rows === null) return <div className="decks-empty">読み込み中…</div>;
+  if (!rows.length) return <div className="decks-empty">まだ記録がありません。CPUと対戦して決着がつくと、ここに並びます。</div>;
+  return (
+    <div style={{ width: '100%', maxWidth: 1000, display: 'flex', flexDirection: 'column' }}>
+      {rows.map((m) => (
+        <div key={m.id} className="cpu-row">
+          <span className="cr-head">
+            <span className="cr-date">{fmtDate(m.created_at)}</span>
+            <b className={'cr-res ' + (m.winner === 'host' ? 'win' : m.winner === 'guest' ? 'lose' : '')}>{m.winner === 'host' ? '勝ち' : m.winner === 'guest' ? '負け' : '引分'}</b>
+          </span>
+          <LThumb no={m.leader} size={26} name={lname(m.leader)} />
+          <span className="cr-name">{lname(m.leader)}</span>
+          <span className="cr-vs">vs</span>
+          <LThumb no={m.cpu_leader} size={26} name={lname(m.cpu_leader)} />
+          <span className="cr-name">{lname(m.cpu_leader)}</span>
+          <span className="cr-note">{m.turns ? `${m.turns}T` : ''}{m.reason ? `・${m.reason}` : ''}</span>
+          {m.has_replay ? (
+            <button className="phasebtn ghost cr-play" disabled={loadingId !== null} onClick={() => { void play(m.id); }}>
+              {loadingId === m.id ? '…' : <><Icon.play size={11} />再生</>}
+            </button>
+          ) : <span className="cr-none" title="この機能より前の対戦です">再生なし</span>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Stats() {
   const navigate = useNavigate();
+  const cpuTab = new URLSearchParams(useLocation().search).get('tab') === 'cpu';
   const engine = useEngineStore((s) => s.engine);
   const user = useAuth((s) => s.user);
   const [rows, setRows] = useState<StatsMatchRow[] | null>(null);
@@ -166,12 +221,16 @@ export default function Stats() {
           <Icon.arrowLeft size={22} />
         </button>
         <span className="bd-title">戦績</span>
-        <span className="bd-note">グループ内のオンライン対戦の集計</span>
+        <span className="bd-note">{cpuTab ? '自分のCPU対戦の履歴とリプレイ' : 'グループ内のオンライン対戦の集計'}</span>
+      </div>
+      <div className="seg">
+        <button className={'seg-btn' + (cpuTab ? '' : ' on')} onClick={() => navigate('/stats', { replace: true })}>オンライン対戦</button>
+        <button className={'seg-btn' + (cpuTab ? ' on' : '')} onClick={() => navigate('/stats?tab=cpu', { replace: true })}>CPU対戦</button>
       </div>
 
       {err ? <div style={{ color: 'var(--danger-glow, #ff6a4d)', fontSize: 13 }}>{err}</div> : null}
 
-      {loading ? (
+      {cpuTab ? <CpuHistory lname={lname} onError={setErr} /> : loading ? (
         <div className="decks-empty">読み込み中…</div>
       ) : total === 0 ? (
         <div className="decks-empty">まだ対戦記録がありません。オンライン対戦をすると自動で集計されます。</div>

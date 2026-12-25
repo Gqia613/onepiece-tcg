@@ -11,6 +11,7 @@ import { startReplay } from '../net/replay';
 import { seatOf, type DeckPayload, type RoomConfig } from '../net/protocol';
 import { IMG } from '../engine/img';
 import { Icon } from '../components/ui/Icon';
+import { BanNotice } from '../components/deck/BanNotice';
 import { DeckGrid } from '../components/deck/DeckGrid';
 
 const panel: React.CSSProperties = {
@@ -343,6 +344,8 @@ export default function OnlineLobby() {
               </div>
             )}
           </div>
+
+          {!readySent ? <BanNotice deck={selected} /> : null}
 
           {/* 下部アクションバー（親指域・常に見える） */}
           <div className="or-actions">

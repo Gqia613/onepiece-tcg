@@ -10,6 +10,7 @@ import { useEngineStore } from '../state/engineStore';
 import { useNetStore } from '../state/netStore';
 import { uiDispatch } from '../net/dispatch';
 import { recordCpuInput } from '../net/cpuRecorder';
+import { markUndoPoint } from '../net/undo';
 
 export type CardCtx = 'board' | 'hand' | 'life' | 'don';
 export type Highlight =
@@ -91,7 +92,7 @@ export function resolveCardClick(
       const usable = canAtk || canDon || hasAct;
       const openMenu = () => {
         if (online) { void uiDispatch({ t: 'menu', uid: card.uid }); }
-        else void runExclusive(engine, mySeat, online, () => { recordCpuInput({ t: 'menu', uid: card.uid }); return engine.openOwnMenu(card); });
+        else void runExclusive(engine, mySeat, online, () => { markUndoPoint(engine); recordCpuInput({ t: 'menu', uid: card.uid }); return engine.openOwnMenu(card); });
       };
       // 'actable'（.card.actable に legal-glow あり）。'usable' は doncard 専用でカードには効かない。
       return { highlight: usable ? 'actable' : undefined, onClick: openMenu, clickable: true };
@@ -144,6 +145,7 @@ async function confirmPlayHand(engine: EngineAPI, card: Card, seat: Side, online
   // G.busy は runExclusive が立てているためここでは見ない。
   if (!ok || !G.players[seat].hand.includes(card) || G.active !== seat || !G.myActable) return;
   if (online) { await uiDispatch({ t: 'play', uid: card.uid }); return; }
+  markUndoPoint(engine);
   recordCpuInput({ t: 'play', uid: card.uid });
   try { await engine.tryPlayHand(card); } catch { /* エンジン側で toast 済み */ }
 }
