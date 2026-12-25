@@ -15,18 +15,30 @@
       render();
       return true;
     }
-    async function summon(side, card, noEnter, source) {
+    // 場を離れたカードが再び登場したら「新しいキャラ」＝その個体に付いていた【ターン1回】の使用済みや一時的な耐性・禁止は引き継がない
+    //   （公式Q&A1540: KOされ【KO時】で登場し直したシャムロック聖は、同じターンでも【起動メイン】【ターン1回】を使える）
+    const INSTANCE_FLAGS = ['_actTurn', '_oppEnterTurn', '_allyLeaveTurn', '_ownRestTurn', '_selfRestTurn', '_oppEventTurn', '_selfEventTurn', '_lifeLeaveTurn', '_oppLifeLeftTurn', '_donRetTurn', '_oppKOTurn', '_onceAtkBlkTurn', '_ownLdrAtkTurn', '_oppAtkTurn', '_oppBlockerTurn', '_battleEndTurn', '_protTurn', '_handDiscTurn', '_battleImmuneUntil', '_koImmuneSeq', '_atkTaxSeq', '_noRefreshSeq', 'restImmuneUntil', 'noBlockSeq', 'noBlockBattle', '_koHadBlocker'];
+    function clearInstanceFlags(card) { for (const k of INSTANCE_FLAGS) if (card[k] != null) card[k] = null; for (const k in card) if (k.indexOf('_react_') === 0) card[k] = null; }
+    // opts.deferEnter: 【登場時】などの誘発を、いま解決中の効果が終わってから発動する（EB05-021アルビダ「…登場させる。その後、このターン中登場できない」＝公式Q&A1495）
+    async function summon(side, card, noEnter, source, opts) {
       const P = G.players[side];
       if (summonBanned(side, card) && source !== 'trash') { flog(side, 'このターンはこのキャラを登場できない'); return; } // 登場ban（全面=OP14-024/020 / 元々コストN以上=OP13-023/118）。トラッシュからの蘇生など特殊経路は対象外
       if (P.chars.length >= 5) { if (!(await trashCharForRoom(side, false))) return; } // 5体なら枠を空ける（効果による登場でも適用）
       card.owner = side; card.rested = false; card.summonedTurn = G.turnSeq; card.attachedDon = 0; card.buffs = []; card.kwGrant = [];
+      clearInstanceFlags(card);
       card.negSeq = null; card.noAtkSeq = null; card.frozen = false; // ★登場するキャラは常に「新しいキャラ」＝以前の効果無効/アタック不可/ロックを引き継がない（トラッシュ→蘇生でアタック不可が残るバグの防止。OP16-098→OP16-096ヤマト等）
       { const L = P.leader; if (L && !isNegated(L) && L.base.fx && L.base.fx.static && L.base.fx.static.some(o => o.op === 'summonRested')) card.rested = true; } // 「自分のキャラはレストで登場する」（OP09-022リムL）
       P.chars.push(card);
       render(); animClass(card.uid, 'enter'); spawnAt(card.uid, 'ring'); sfx('summon'); await sleep(260);
       flog(side, `「${card.base.name}」が登場`);
       // トラッシュから登場した時のリーダー誘発（onReviveFromTrash）— 登場時効果より先に付与
-      if (source === 'trash') checkReviveTrigger(side, card);
+      if (source === 'trash') await checkReviveTrigger(side, card);
+      if (opts && opts.deferEnter && (G._fxDepth || 0) > 0) { (G._pendingReacts = G._pendingReacts || []).push(((by) => async () => { if (P.chars.includes(card)) await enterTriggers(side, card, noEnter, by); })(_fxSrc())); render(); return; }
+      await enterTriggers(side, card, noEnter);
+    }
+    // 登場したキャラの【登場時】と、登場に反応する誘発
+    async function enterTriggers(side, card, noEnter, by) { // by=登場させた効果の発生源（後回しにした時だけ渡す）
+      const P = G.players[side];
       // 【登場時】効果の無効化（OP09-081ティーチL: 自分の登場時は無効／起動メインで相手の登場時を一定期間無効）
       const onPlayNeg = (() => { const L = P.leader; if (L && !isNegated(L) && L.base.fx && L.base.fx.static && L.base.fx.static.some(o => o.op === 'negateOwnOnPlay')) return true; if ((P._onPlayNegatedUntil || 0) >= G.turnSeq) return true; return false; })();
       // ★【登場時】が「全てcond包み・全check不成立」なら発動機会そのものが無い＝カットインを出さない
@@ -51,7 +63,7 @@
       // ★Q&A997: 両条件を同時に満たしても1枚。Q&A998: 登場ごとに発動可否を選べる＝辞退時は【ターン1回】未消費（jobを予約し解決時に判定）。
       { const eSide = opp(side), eL = G.players[eSide].leader; const ecfg = eL && eL.base.fx && eL.base.fx.onOppCharEnter;
         if (ecfg && !isNegated(eL) && !(ecfg.once === 'turn' && eL._oppEnterTurn === G.turnSeq)) {
-          const src = _fxSrc(); const byFieldCharFx = !!(ecfg.byFieldCharFx && src && src !== card && src.base && src.base.type === 'CHAR' && G.players[src.owner].chars.includes(src));
+          const src = by || _fxSrc(); const byFieldCharFx = !!(ecfg.byFieldCharFx && src && src !== card && src.base && src.base.type === 'CHAR' && G.players[src.owner].chars.includes(src));
           if ((card.base.cost || 0) >= (ecfg.minBaseCost || 99) || byFieldCharFx) {
             const job = async () => {
               if (ecfg.once === 'turn' && eL._oppEnterTurn === G.turnSeq) return; // 同ターンの先行発動と競合したら見送り
@@ -78,6 +90,18 @@
           const fx = Array.isArray(cfg) ? cfg : cfg.fx;
           if (!Array.isArray(cfg) && cfg.srcOwnTrait
             && !(src && src.owner === side && (src.base.traits || []).includes(cfg.srcOwnTrait))) continue; // 発生源が自分の特徴《X》カードでなければ不発
+          // srcLeaderName:「自分のリーダー「X」の効果で」（OP18-080オーガー＝ティーチL）。when/cond/once にも対応し、解決中の効果が終わってから発動する
+          if (!Array.isArray(cfg) && cfg.srcLeaderName) {
+            if (!(src && src === P.leader && normName(src.base.name) === normName(cfg.srcLeaderName))) continue;
+            if (cfg.when === 'selfTurn' && side !== G.active) continue;
+            if (cfg.when === 'oppTurn' && side === G.active) continue;
+            if (cfg.once === 'turn' && c._handDiscTurn === G.turnSeq) continue;
+            if (cfg.cond && !checkCond(cfg.cond, side, c)) continue;
+            if (cfg.once === 'turn') c._handDiscTurn = G.turnSeq;
+            const job = async () => { if (!P.chars.includes(c) && c !== P.leader) return; await fxNote(side, '手札が捨てられた時', c.base.name); await runFx(cfg.fx, { self: c, side, discarded: n }); };
+            if ((G._fxDepth || 0) > 0) (G._pendingReacts = G._pendingReacts || []).push(job); else await job();
+            continue;
+          }
           if (c === P.leader) await fxNote(side, 'リーダー効果', c.base.name); // クザンL等の誘発を可視化（静かに手札が増えて見落とされる対策）
           await runFx(fx, { self: c, side, discarded: n }); // ctx.discarded=捨てた枚数（OP12-040クザンが参照）
         }
@@ -243,11 +267,18 @@
       G._lastDonReturned = 0;
     }
     // リーダーの onReviveFromTrash: トラッシュから filter一致のキャラが登場した時、そのキャラにキーワード付与
-    function checkReviveTrigger(side, card) {
+    //   cfg.fx があれば効果を実行（OP18-060軍子宮L＝【ターン1回】2ドロー1捨て）。誘発キュー規則＝解決中の効果が終わってから
+    async function checkReviveTrigger(side, card) {
       const L = G.players[side].leader;
       const cfg = !isNegated(L) && L.base.fx && L.base.fx.onReviveFromTrash;
       if (!cfg) return;
       if (cfg.filter && !matchFilter(card, cfg.filter)) return;
+      if (cfg.fx) {
+        if (cfg.once === 'turn') { if (L._reviveTurn === G.turnSeq) return; L._reviveTurn = G.turnSeq; }
+        const job = async () => { await fxNote(side, 'リーダー効果', L.base.name); await runFx(cfg.fx, { self: L, side, entered: card }); };
+        if ((G._fxDepth || 0) > 0) (G._pendingReacts = G._pendingReacts || []).push(job); else await job();
+        return;
+      }
       const kw = cfg.kw || 'rush';
       card.kwGrant.push({ kw, dur: durTag(cfg.duration, 'turn') });
       flog(side, `【${L.base.name}】トラッシュから登場した「${card.base.name}」に【${kwJa(kw)}】`);
@@ -278,9 +309,18 @@
         if (cfg.when === 'oppTurn' && side === G.active) continue;
         if (cfg.filter && !matchFilter(card, cfg.filter)) continue;
         if (cfg.cond && !checkCond(cfg.cond, side, src)) continue;
-        if (cfg.once === 'turn') { if (src._allyLeaveTurn === G.turnSeq) continue; src._allyLeaveTurn = G.turnSeq; }
-        await fxNote(side, 'キャラ離脱時', src.base.name);
-        await runFx(cfg.fx, { self: src, side, left: card });
+        if (cfg.once === 'turn' && src._allyLeaveTurn === G.turnSeq) continue;
+        const job = async () => {
+          if (cfg.once === 'turn' && src._allyLeaveTurn === G.turnSeq) return; // 同時に2枚KOされても【ターン1回】は1回（公式Q&A1503）
+          const prevSeq = src._allyLeaveTurn;
+          if (cfg.once === 'turn') src._allyLeaveTurn = G.turnSeq;
+          const lctx = { self: src, side, left: card };
+          await fxNote(side, 'キャラ離脱時', src.base.name);
+          await runFx(cfg.fx, lctx);
+          if (cfg.once === 'turn' && lctx._declined && !lctx._committed) src._allyLeaveTurn = prevSeq; // 「1枚まで」を見送っただけなら【ターン1回】を使っていない（他の誘発と同じ扱い）
+        };
+        // defer: 解決中の効果（KOした側の効果・KOされたキャラの【KO時】）が終わってから発動する（誘発キュー規則）
+        if (cfg.defer && (G._fxDepth || 0) > 0) (G._pendingReacts = G._pendingReacts || []).push(job); else await job();
       }
     }
     // リーダーの onTurnStart: 自分のターン開始時（メイン開始前）に誘発（cond/once対応）
@@ -332,16 +372,26 @@
     }
     // デッキが0枚になった時、敗北の代わりに勝利するリーダー（ナミ等）
     function hasDeckOutWin(side) { const L = G.players[side].leader; return !!(L && !isNegated(L) && L.base.fx && L.base.fx.static && L.base.fx.static.some(o => o.op === 'deckOutWin')); }
-    async function koCard(card, source) {
+    // opts.defer: 【KO時】などKOに反応する誘発を、いま解決中の効果が終わってから発動する（コストで自分のキャラをKOする効果＝ST38-001・公式Q&A1566/1569）
+    async function koCard(card, source, opts) {
       const ow = G.players[card.owner];
       const idx = ow.chars.indexOf(card); if (idx < 0) return;
+      const hadBlocker = hasKw(card, 'blocker'), wasNegated = isNegated(card); // トラッシュへ置く時の初期化(reset)で消えるため、場にいる間の状態を控える
       animClass(card.uid, 'ko'); spawnAt(card.uid, 'burst'); sfx('ko'); await sleep(420);
       ow.don.rested += card.attachedDon; // 付与ドンはコストエリアへ「レスト」で戻る（公式ルール。次のリフレッシュでアクティブ化）
       removeChar(card); ow.trash.push(reset(card));
+      card._koHadBlocker = hadBlocker;
       card._koSource = source || 'effect'; // KO原因（'battle'|'oppEffect'|'effect'）。onKOの条件 koByOpp 用
       (G._koedThisTurn = G._koedThisTurn || {})[card.owner] = G.turnSeq; // このターンKOされた側を記録（oppCharKOedThisTurn条件用）
       flog(card.owner, `「${card.base.name}」がKO`);
-      if (card.base.fx && card.base.fx.onKO && !isNegated(card)) { await fxNote(card.owner, 'KO時効果', card.base.name); await runFx(card.base.fx.onKO, { self: card, side: card.owner }); }
+      if (opts && opts.defer && (G._fxDepth || 0) > 0) { (G._pendingReacts = G._pendingReacts || []).push(() => koTriggers(card, source, wasNegated)); render(); return; }
+      await koTriggers(card, source, wasNegated);
+    }
+    // KOに反応する誘発（【KO時】・自分のキャラがKOされた時・相手のキャラがKOされた時）
+    async function koTriggers(card, source, wasNegated) {
+      const ow = G.players[card.owner];
+      if (card.base.fx && card.base.fx.onKO && !wasNegated && !isNegated(card)) { // 効果を無効にされたままKOされたキャラの【KO時】は発動しない（公式Q&A580/765/770/774/829）
+        await fxNote(card.owner, 'KO時効果', card.base.name); await runFx(card.base.fx.onKO, { self: card, side: card.owner }); }
       // エース(OP13-002): 【ドン‼×1】自分の元々パワー6000以上のキャラがKOされた時ターン1回ドロー（被ダメドローと _aceDrawTurn を共有＝合計ターン1回）
       { const oL = ow.leader; if (card.base.type === 'CHAR' && (card.base.power || 0) >= 6000 && oL.base.leader === 'ace' && !isNegated(oL) && oL.attachedDon >= 1 && ow._aceDrawTurn !== G.turnSeq) { ow._aceDrawTurn = G.turnSeq; if (draw(card.owner, 1)) { floatOn(oL.uid, 'DRAW', 'heal'); flog(card.owner, '【エース】元々パワー6000以上のKOで1ドロー'); } } }
       await checkAllyLeave(card.owner, card, source === 'battle' ? 'battle' : 'oppEffect', true); // 自分のキャラが場を離れた時のリーダー誘発（KOはバトル/相手効果。第4引数isKo=true）
@@ -666,8 +716,24 @@
       render();
     }
 
+    // 「自分がダメージを受ける場合、代わりにこのキャラをトラッシュに置くことができる」（EB05-052グロリオーサ）
+    //   Q&A1488=ライフ0でも敗北しない ／ Q&A1489=【ダブルアタック】の2ダメージもまとめて受けない ／ Q&A1490=効果によるダメージも対象
+    async function damageReplaced(dSide) {
+      const D = G.players[dSide];
+      for (const c of D.chars.slice()) {
+        if (isNegated(c) || !(c.base.fx && c.base.fx.static && c.base.fx.static.some(o => o.op === 'damageReplace'))) continue;
+        const use = D.isCPU ? D.life.length === 0 // CPUは負ける時だけ使う
+          : await confirmUse(dSide, 'ダメージの身代わり', `「${c.base.name}」をトラッシュに置いて、このダメージを受けないようにしますか？（残りライフ${D.life.length}枚）`, 'トラッシュに置く', 'ダメージを受ける', { cls: 'danger', noSrc: true });
+        if (!use || !D.chars.includes(c)) continue;
+        removeCharTo(c, D.trash); flog(dSide, `【${c.base.name}】ダメージの代わりにトラッシュに置いた`); floatOn(D.leader.uid, 'GUARD', 'buff');
+        await checkAllyLeave(dSide, c, 'ownEffect'); render();
+        return true;
+      }
+      return false;
+    }
     async function dealLeaderDamage(dSide, attacker, times, banish) {
       const D = G.players[dSide];
+      if (await damageReplaced(dSide)) return;
       for (let t = 0; t < times; t++) {
         if (G.winner) return; // 勝敗確定後は追加ダメージ解決を打ち切る
         if (t > 0 && D.life.length === 0) { flog(dSide, '【ダブルアタック】残りのダメージはライフが無いため受けない'); break; } // ★公式Q&A36: ライフ1枚に2ダメージでも勝利にならない。Q&A400: 2発目以降は「ライフが1枚以上あるなら」処理（1発目のトリガーでライフが増えていれば受ける）。敗北はライフ0の状態で新たにダメージを受けた時（t=0）のみ

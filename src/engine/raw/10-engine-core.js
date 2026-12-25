@@ -62,7 +62,7 @@
       removeEndScreen();
       // 前ゲームでプロンプト待機中に離脱すると runFx が finally に到達せず発生源スタックが残留するため、開始時に必ず空にする
       if (typeof _fxSrcStack !== 'undefined') _fxSrcStack.length = 0;
-      G._pendingReacts = []; G._fxDepth = 0; G._drainingReacts = false; // 誘発キューを初期化（前ゲームの残留防止）
+      G._pendingReacts = []; G._fxDepth = 0; G._drainingReacts = false; G._massSaved = null; G._protBy = null; // 誘発キューを初期化（前ゲームの残留防止）
       const cpuHuman = !!(opts && opts.cpuHuman);
       G.players.me = buildPlayer('me', meDeck, false);
       G.players.cpu = buildPlayer('cpu', cpuDeck, !cpuHuman);
@@ -309,6 +309,7 @@
         case 'restedDon': return G.players[side].don.rested || 0; // レストのドン限定（EB01-014サンジ「レストのドン3枚につき+1000」）
         case 'oppChars': arr = O.chars; break;
         case 'selfCharsOther': arr = P.chars.filter(c => c !== card); break;
+        case 'selfCharsAndLeader': arr = [P.leader, ...P.chars]; break; // 「キャラ」限定でない「自分の『X』1枚につき」（OP18-005・公式Q&A1506=リーダーも数える）
         case 'selfChars': default: arr = P.chars; break;
       }
       if (o.ofTrait) arr = arr.filter(c => (c.base.traits || []).includes(o.ofTrait));
@@ -369,6 +370,21 @@
       const st = card.base.fx && card.base.fx.static;
       if (st) for (const o of st) { if (o.op === 'staticOppRestImmune' && checkCond(o.cond, card.owner, card)) return true; }
       return false;
+    }
+    // 今の「元々のパワー」（power()の土台と同じ順で評価。付与ドン・増減は含まない）。「元々のパワーN」の対象をその時点で決める効果用（EB05-059・公式Q&A1492）
+    function curBasePower(card) {
+      let base = card.base.power || 0;
+      const st = !isNegated(card) && card.base.fx && card.base.fx.static;
+      if (st) for (const o of st) {
+        if (o.op === 'staticSetBase' && (!o.cond || checkCond(o.cond, card.owner, card))) base = o.value;
+        if (o.op === 'staticSetBaseToLeader' && (!o.cond || checkCond(o.cond, card.owner, card))) base = G.players[card.owner].leader.base.power || 0;
+      }
+      if (card.base.type === 'CHAR') for (const src of [G.players[card.owner].leader, ...G.players[card.owner].chars]) {
+        if (!src || isNegated(src)) continue; const ss = src.base.fx && src.base.fx.static; if (!ss) continue;
+        for (const o of ss) { if (o.op === 'allySetBase' && (!o.cond || checkCond(o.cond, src.owner, src)) && lightMatch(card, o.filter)) base = o.value; }
+      }
+      for (const b of card.buffs) if (b.setBase != null) base = b.setBase;
+      return base;
     }
     const _pwEval = new Set();
     function power(card) {
@@ -504,7 +520,7 @@
     function isUnblockable(card) {
       if (isNegated(card)) return card.kwGrant.some(g => g.kw === 'unblockable' && !g.self);
       const st = card.base.fx && card.base.fx.static;
-      if (st) for (const o of st) { if (o.op === 'unblockableAttack') return true; if (o.op === 'grantUnblockable' && o.self) return true; }
+      if (st) for (const o of st) { if (o.op === 'unblockableAttack') return true; if (o.op === 'grantUnblockable' && o.self) return true; if (o.op === 'staticKeyword' && o.kw === 'unblockable' && checkCond(o.cond, card.owner, card)) return true; } // staticKeyword unblockable=条件付き【ブロック不可】（OP18-004カルー＝パワー7000以上）
       // 他カードからの名前指定付与（フザ→「シュラ」全員 等）。供給元が無効化中なら付与しない。
       for (const src of G.players[card.owner].chars) {
         if (src === card || isNegated(src)) continue;
@@ -604,7 +620,9 @@
       if (f.traits && !(b.traits || []).some(t => f.traits.includes(t))) return false;
       if (f.name && normName(b.name) !== normName(f.name) && !(b.aliasName && normName(b.aliasName) === normName(f.name))) return false; // 別名（「カード名をXとしても扱う」OP02-042ヤマト=光月おでん等）も一致扱い
       if (f.cost != null && b.cost !== f.cost) return false;
-      const _ec = boardCost(card);
+      // 実効コストは使う条件がある時だけ計算する。「元々のコストN以上のキャラが2枚以上いる場合 このキャラのコスト+1」（OP12-042・ST25-001/002/005）は、
+      //   自分のコスト計算の中でこの判定を呼ぶため、毎回計算すると無限再帰で落ちる（場に出しただけで進行不能になっていた）
+      const _ec = (f.minCost != null || f.maxCost != null || f.maxCostFrom) ? boardCost(card) : 0;
       if (f.minCost != null && _ec < f.minCost) return false;
       if (f.maxCostFrom === 'oppLife' && _ec > (G.players[card.owner] ? G.players[card.owner].life.length : 0)) return false; // 「相手のライフ枚数以下のコスト」＝対象の持ち主のライフ枚数で動的判定
       if (f.maxCostFrom === 'don' && _ec > (G.players[card.owner] ? donTotal(card.owner) : 0)) return false; // 「自分の場のドン枚数以下のコスト」（OP13-099虚の玉座）
@@ -630,6 +648,7 @@
       if (f.noOnAttack && card.base.fx && card.base.fx.onAttack) return false; // 【アタック時】効果を持たないキャラ限定（EB03-001ビビL）
       if (f.hasKw && !hasKw(card, f.hasKw)) return false; // 指定キーワード能力を持つ（例 hasKw:'blocker'＝ST01-016【ブロッカー】持ちKO）
       if (f.noOnPlay && b.fx && b.fx.onPlay) return false; // 【登場時】効果を持たないキャラ（PRB01-001サンジ）
+      if (f.koNoBlocker && card._koHadBlocker) return false; // KOされた時点で【ブロッカー】を持たなかったキャラ（EB05-010ロビンL。koCardが場にいる間の値を控える＝Q&A1478/1541/1542）
       if (f.noCounter && (b.counter || 0) > 0) return false; // カウンターを持たないカード（EB01-001おでんL）
       if (f.activeOnly && card.rested) return false; // アクティブのキャラのみ
       if (f.hasAttachedDon && (card.attachedDon || 0) < 1) return false; // ドン!!が付与されているキャラ

@@ -382,6 +382,15 @@
 - **条件追加**: `leaderPowerAtMost`/`leaderPowerAtLeast` / `oppHasAttachedDon` / `trashCount:{filter,min,max}` / `selfLifeLessThanOpp` / `selfLifeAtMost` / `selfSummonedThisTurn` / `deckEmpty` / `deckAtMost`
 - **static追加**: `oppStaticPowerMod`（相手全キャラに常在パワー±）/ `staticRestImmune`（このキャラはレストされない）/ `cantAttack`（アタック不可）/ `staticCost` の cond対応 / `staticSetBase {value, cond}`（常在で元々パワーをNに）/ `setPowerOppTurn` の cond/leaderTarget / `grantKeywordNames {kw, names, self}`（名前グループ＋自身へ常在キーワード）/ `deckOutDelay`（デッキ0でも即敗北せずターン終了時に敗北）
 
+### 12-11. OP-18・EB-05・ST-37/38 で追加した op・オプション（2026-12-25）
+- **まとめ払い**: `payCosts {costs:[{kind,n?,filter?}], cpuCond?, then}`＝「AとBを払うことができる：」を1回の確認でまとめて払う（全部払えるときだけ確認が出る。kind＝`restDon`/`attachDonToLeader`/`donMinus`/`restSelf`/`restOwn`/`trashSelf`/`discard`/`koOwn` ほか。一覧は `payCostLabel`）
+- **コストのない任意**: `mayDo {text, yes?, no?, then}`＝「〜してもよい。そうした場合」
+- **コスト系**: `koOwnStageCost {filter?, then}` / `lifeAllToHandCost {then}`・`lifeTrashAllCost {then}`（どちらもライフ0では払えない＝Q&A1512・1539）
+- **アクション系**: `trashAllAndDeploy {filter, count}`（全キャラをトラッシュ→デッキかトラッシュから名前違いを登場）/ `donAttachEach {per, maxTargets?, incLeader?, filter}` / `activateOwnCard {filter, count}`（リーダー・ステージも可）/ `koOrRestChar {filter}` / `revealHandTrigger {filter}`（手札公開→その【トリガー】を発動。カードは手札に戻る＝Q&A1537）/ `grantBattleImmuneSnapshot {filter, curBasePower?, duration}`（発動時点で当てはまるキャラだけ＝Q&A1492）
+- **既存opの追加オプション**: search `elseFx` / negateChoose `bounceIt` / powerMod `side:'any'`・`leaderFilter` / handCharToLife `anyType`・`pos:'choose'` / koOwnCharCost `deferKO` / deckBottomOwnCharCost `excludeSelf` / chooseOption `cpuPickIf` / restOwnAsCost `incDon`（「自分の**カード**N枚をレスト」はドン!!も含む＝Q&A1119・1124。枚数は何枚でも可。人間にはドン!!とカードの内訳を1回で選ばせ、全部選び終えてからレストする。「自分の**キャラ**N枚」には付けない）/ counterRedirect `toSelf` / playCharFromHand `deferEnter` / 全op共通 `cpuSkip`
+- **離れる時の置き換え（leaveProtect）**: 同時に離れる複数のキャラは**1回の支払いで全部守れる**（Q&A1426）。断ったときは【ターン1回】を消費しない。pay の追加＝`deckBottomSelf`/`donMinus`。`restOwnCards` も `incDon` 可・ステージと守られるカード自身も選べる（リーダーを除くのは `excludeLeader`）。`restSelf` に `discard:N`（自身をレスト＋手札N枚を捨てる＝OP12-048）
+- **デッキ構築の制限**: リーダーの `leaderOnlyTrait`（ST37-001＝《アラバスタ王国》のみ）。判定は `cardLegalForLeader`（engine の 60-screens-init.js と web の DeckBuilder.tsx の**2か所**）
+
 ---
 
 ## まとめ

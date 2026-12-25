@@ -110,8 +110,11 @@
        ===============  デッキビルダー（自作デッキ）  ==========================
        ========================================================================= */
     function leaderColors(no) { return (C[no] && C[no].color) || []; }
+    // 「ルール上、自分は特徴《X》を持つカードしかデッキに入れることができない」リーダー（ST37-001ルフィ）。公式テキストを正本にする。Q&A1556=複数の特徴を持つカードも《X》を持っていれば可
+    function leaderOnlyTrait(leaderNo) { const m = C[leaderNo] && /特徴《(.+?)》を持つカードしかデッキに入れることができない/.exec(C[leaderNo].text || ''); return m ? m[1] : null; }
     function cardLegalForLeader(no, leaderNo) {
       const c = C[no]; if (!c || c.type === 'LEADER') return false;
+      const only = leaderOnlyTrait(leaderNo); if (only && !(c.traits || []).includes(only)) return false;
       const lc = leaderColors(leaderNo);
       return (c.color || []).some(col => lc.includes(col));
     }
@@ -133,7 +136,7 @@
     function builderSearch(v) { G.builder.search = v; renderPool(); } // プールだけ更新＝検索ボックスのフォーカス維持
     function builderAdd(no) {
       const b = G.builder; if (!b.leaderNo) { toast('先にリーダーを選択'); return; }
-      if (!cardLegalForLeader(no, b.leaderNo)) { toast('リーダーの色と合いません'); return; }
+      if (!cardLegalForLeader(no, b.leaderNo)) { toast(leaderOnlyTrait(b.leaderNo) ? 'このリーダーのデッキには入れられません' : 'リーダーの色と合いません'); return; }
       if (!isUnlimitedCard(no) && sameCardCount(b.list, no) >= 4) { toast('同じカードは4枚まで'); return; }
       if (deckTotal() >= 50) { toast('デッキは50枚まで'); return; }
       b.list[no] = (b.list[no] || 0) + 1; renderPool(); renderPanel(); renderStatus();
@@ -151,7 +154,7 @@
         const bn = artBaseNo(no); // 絵違い（パラレル等）は本体と同じカードとして合算で4枚まで
         if (!seenBase.has(bn)) { seenBase.add(bn); if (sameCardCount(b.list, no) > 4 && !isUnlimitedCard(no)) errors.push((C[no] ? C[no].name : no) + 'が5枚以上'); }
         if (!C[no]) errors.push('未定義カード: ' + no);
-        if (b.leaderNo && !cardLegalForLeader(no, b.leaderNo)) errors.push((C[no] ? C[no].name : no) + 'が色不一致');
+        if (b.leaderNo && !cardLegalForLeader(no, b.leaderNo)) { const only = leaderOnlyTrait(b.leaderNo); errors.push((C[no] ? C[no].name : no) + (only && C[no] && !(C[no].traits || []).includes(only) ? 'は特徴《' + only + '》を持たない' : 'が色不一致')); }
       }
       // イム(OP13-079): ルール上、コスト2以上のイベントをデッキに入れられない
       if (b.leaderNo && C[b.leaderNo] && C[b.leaderNo].name === 'イム') { for (const no of Object.keys(b.list || {})) { if (C[no] && C[no].type === 'EVENT' && (C[no].cost || 0) >= 2) errors.push((C[no].name || no) + 'はイムのデッキに入れられません(コスト2以上イベント禁止)'); } }

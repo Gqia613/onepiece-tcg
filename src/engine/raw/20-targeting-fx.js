@@ -137,6 +137,7 @@
       try { while (G._pendingReacts && G._pendingReacts.length) { const j = G._pendingReacts.shift(); try { await j(); } catch (e) { console.warn('誘発解決失敗', e); } } }
       finally { G._drainingReacts = false; }
     }
+    const MASS_REMOVAL_OPS = ['koZero', 'koAllExceptSelf', 'trashAllAndDeploy'];
     async function runFx(ops, ctx) {
       if (!ops) return;
       // 発生源スタック（実ゲームのみ）。sim中は積まない＝人間プロンプト待機中の実フレームを汚さない
@@ -145,8 +146,10 @@
       G._fxDepth = (G._fxDepth || 0) + 1;
       try {
         for (const op of ops) {
+          const prevSaved = G._massSaved; G._massSaved = (op.all || MASS_REMOVAL_OPS.includes(op.op)) ? [] : null; // 同時に場を離れるキャラの身代わりは1回でまとめて守れる（protectFromEffect参照）
           try { const cont = await doOp(op, ctx); if (cont === false) break; }
           catch (e) { console.warn('op失敗', op, e); }
+          finally { G._massSaved = prevSaved; }
         }
       } finally { G._fxDepth = Math.max(0, (G._fxDepth || 0) - 1); if (track) _fxSrcStack.pop(); }
       if (!G._fxDepth) await drainReacts();
@@ -155,6 +158,7 @@
       const side = ctx.side, o = opp(side), P = G.players[side], self = ctx.self;
       if (op.cond && !checkCond(op.cond, side, self)) return; // 全opで op.cond を尊重（【ドン!!×N】等の条件付き効果）
       if (op.cpuCond && P.isCPU && !checkCond(op.cpuCond, side, self)) { ctx._declined = true; return; } // CPU専用の発動ガード（人間の合法プレイは制限しない。OP02-072ゼットL=KO対象なしでもコスト+1000は合法だがCPUには純損）
+      if (op.cpuSkip && P.isCPU) { ctx._declined = true; return; } // CPUは使わない任意の効果・コスト（confirmUse/chooseCardがCPUでは常に実行されるため）
       switch (op.op) {
         case 'draw': { if (P._noEffectDrawTurn === G.turnSeq) { flog(side, 'このターンは自分の効果でカードを引けない'); break; } draw(side, op.n); flog(side, `${op.n}ドロー`); break; }
         case 'setNoEffectDraw': { P._noEffectDrawTurn = G.turnSeq; flog(side, 'このターン中、自分の効果でカードを引けない'); break; } // OP12-099カルガラ
@@ -169,6 +173,7 @@
         case 'grantBattleImmune': { for (let i = 0; i < (op.count || 1); i++) { const cands = op.target === 'self' ? [self] : P.chars.filter(c => matchFilter(c, opFilter(op))); const t = op.target === 'self' ? self : (P.isCPU ? cands[0] : await chooseCard(side, cands, 'バトルKO耐性を与える対象', 'ownBig', op.optional)); if (!t) break; t._battleImmuneUntil = durSeq(op.duration || 'untilNextStart'); if (op.amount) addBuff(t, op.amount, durTag(op.duration === 'untilNextStart' ? 'untilNextStart' : 'turn', 'turn')); floatOn(t.uid, '無敵', 'buff'); if (op.target === 'self') break; } render(); break; } // 一時的にバトルでKOされない（OP06-030ドスン）
         case 'drawDiscarded': { const k = ctx.discarded || 1; if (draw(side, k)) flog(side, `【${(ctx.self && ctx.self.base.name) || '効果'}】捨てた${k}枚分ドロー`); break; } // 捨てた枚数分ドロー（OP12-040クザンL。ログに発生源名=見落とし対策）
         case 'counterRedirect': { // 対象変更の予約。カウンターイベント発は counterStep後・【相手のアタック時】発はブロック前に declareAttack が消費。incLeader=「キャラ」限定でない効果はリーダーも選べる（ST36-005=元々5000以上の「ユースタス・キッド」→黄キッドLも可）
+          if (op.toSelf) { if (self && P.chars.includes(self)) { G._counterRedirect = self; flog(side, `アタックの対象を「${self.base.name}」にする`); } break; } // 「アタックの対象をこのキャラにする」（ST37-012チャカ＆ペル）
           const pool = op.incLeader ? [P.leader, ...P.chars] : P.chars; const cands = pool.filter(c => matchFilter(c, opFilter(op)));
           let t;
           if (P.isCPU) {
@@ -277,6 +282,7 @@
           if (srTop) { for (let i = srLeft.length - 1; i >= 0; i--) P.deck.unshift(srLeft[i]); }
           else for (const c of srLeft) { if (op.rest === 'trash') P.trash.push(reset(c)); else P.deck.push(c); }
           if (op.rest === 'trash') flog(side, '残りをトラッシュに置いた');
+          if (!picked.length && op.elseFx) await runFx(op.elseFx, ctx); // 「加えなかった場合、〜」（P-134）
           break;
         }
         case 'ko': {
@@ -313,7 +319,7 @@
         case 'playCharFromHandSum': {
           const maxSum = op.maxSum || 0, cnt = op.count || 2; let used = 0; const names = [];
           for (let i = 0; i < cnt; i++) {
-            const cands = P.hand.filter(h => h.base.type === 'CHAR' && matchFilter(h, opFilter(op)) && used + (h.base.cost || 0) <= maxSum && !(op.distinctName && names.includes(normName(h.base.name))));
+            const cands = P.hand.filter(h => h.base.type === 'CHAR' && !summonBanned(side, h) && matchFilter(h, opFilter(op)) && used + (h.base.cost || 0) <= maxSum && !(op.distinctName && names.includes(normName(h.base.name))));
             if (!cands.length) break;
             const c = P.isCPU ? cands.slice().sort((a, b) => (b.base.cost || 0) - (a.base.cost || 0))[0]
               : await chooseFromHand(side, cands, `登場させるカードを選択（${i + 1}/${cnt}・コスト合計${used}/${maxSum}）`, null, true);
@@ -382,9 +388,10 @@
           for (let i = 0; i < (op.count || 1); i++) {
             // side:'any' なら自分/相手両方のキャラが対象（「（持ち主の）手札に戻す」OP14-058/049）。それ以外は相手キャラのみ。
             const cands = op.side === 'any' ? [...P.chars.filter(c => matchFilter(c, opFilter(op))), ...oppChars(side, opFilter(op))] : op.side === 'own' ? P.chars.filter(c => matchFilter(c, opFilter(op))) : oppChars(side, opFilter(op)); // side:'own'=自分のキャラのみ（OP07-094）
+            const cpuOwn = P.isCPU && op.side === 'any' ? cands.filter(c => c.owner !== side) : null; // CPU: 「キャラ1枚まで」（両者対象）は相手のキャラから選ぶ
             let t;
             if (op.oppChooses) { const OP2 = G.players[o]; t = OP2.isCPU ? cands.slice().sort((a, b) => scoreChar(a) - scoreChar(b))[0] : await chooseCard(o, cands, '手札に戻す自分のキャラを選択', 'ownBig', false); } // 「相手は自身のキャラを戻す」=選択権は相手（EB01-028）
-            else t = await chooseCard(side, cands, progText('手札に戻すキャラを選択', i, op.count || 1), op.side === 'own' ? 'ownBig' : 'oppBig', op.optional);
+            else t = await chooseCard(side, cpuOwn && (cpuOwn.length || op.optional) ? cpuOwn : cands, progText('手札に戻すキャラを選択', i, op.count || 1), op.side === 'own' ? 'ownBig' : 'oppBig', op.optional);
             if (!t) break; if (await protectFromEffect(t, 'bounce')) continue;
             // orDeckBottom: 「持ち主の手札かデッキの下に戻す」（OP04-043うるティ）＝行き先を効果の使用者が選ぶ。CPUは相手キャラならデッキ下（手札に渡さない）
             if (op.orDeckBottom) { const toB = P.isCPU ? (t.owner !== side) : (await showPrompt({ side, title: '戻し先を選択', text: `「${t.base.name}」をどこに戻しますか？`, opts: [{ t: '持ち主の手札', v: 'h', primary: true }, { t: '持ち主のデッキの下', v: 'b' }] })) === 'b'; if (toB) { removeCharTo(t, G.players[t.owner].deck); flog(side, `「${t.base.name}」を持ち主のデッキの下に置いた`); await checkAllyLeave(t.owner, t, t.owner === side ? 'ownEffect' : 'oppEffect'); render(); continue; } }
@@ -403,7 +410,8 @@
               : oppChars(side, opFilter(op));
           const dbSent = [];
           for (let i = 0; i < (op.count || 1); i++) {
-            const cands = dbPool().filter(c => !dbSent.includes(c));
+            let cands = dbPool().filter(c => !dbSent.includes(c));
+            if (P.isCPU && op.side === 'any') { const en = cands.filter(c => c.owner !== side); if (en.length || op.optional) cands = en; } // CPU: 両者対象は相手のキャラから選ぶ
             const t = await chooseCard(side, cands, progText('デッキ下に送るキャラを選択', i, op.count || 1), op.side === 'own' ? 'ownBig' : 'oppBig', op.optional);
             if (!t) break;
             dbSent.push(t);
@@ -436,8 +444,8 @@
               if (!cands0.length && !donOk) break;
               let kind;
               if (P.isCPU) kind = cands0.length ? 'char' : 'don'; // CPUはキャラ優先（盤面テンポ）→無ければドン
-              else { const opts = []; if (cands0.length) opts.push({ t: '相手のキャラをレスト', v: 'char', primary: true }); if (donOk) opts.push({ t: '相手のアクティブのドン1枚をレスト', v: 'don' }); opts.push({ t: 'やめる', v: 'no', ghost: true });
-                const v = await showPrompt({ side, title: 'レスト対象', text: progText('キャラかドン‼を選んでレストにします', i, op.count || 1), opts }); if (v === 'no' || v == null) break; kind = v; }
+              else { const opts = []; if (cands0.length) opts.push({ t: op.includeLeader || op.includeStage ? '相手のリーダー・キャラ・ステージをレスト' : '相手のキャラをレスト', v: 'char', primary: true }); if (donOk) opts.push({ t: '相手のアクティブのドン1枚をレスト', v: 'don' }); opts.push({ t: 'やめる', v: 'no', ghost: true });
+                const v = await showPrompt({ side, title: 'レスト対象', text: progText((op.includeLeader || op.includeStage ? 'カード' : 'キャラ') + 'かドン‼を選んでレストにします', i, op.count || 1), opts }); if (v === 'no' || v == null) break; kind = v; }
               if (kind === 'don') { G.players[o].don.active--; G.players[o].don.rested++; flog(side, '相手のドン1枚をレストにした'); render(); continue; }
             }
             const cands = restPool();
@@ -461,7 +469,7 @@
             const cands = lockPool();
             const t = P.isCPU ? cands[0] : await chooseCard(side, cands, progText('次のリフレッシュでアクティブにしない相手のカード', i, op.count || 1), 'oppBig', op.optional);
             if (!t) break;
-            t.rested = true; await fireSelfRested(t, t.owner === side ? 'ownEffect' : 'oppEffect'); t.frozen = true; flog(side, `「${t.base.type === 'LEADER' ? '相手リーダー' : t.base.name}」を次のリフレッシュでアクティブにしない`); floatOn(t.uid, '凍結', 'dmg'); animClass(t.uid, 'hit');
+            if (!t.rested) { t.rested = true; await fireSelfRested(t, t.owner === side ? 'ownEffect' : 'oppEffect'); } t.frozen = true; // 既にレストのカードは「レストになった」わけではない flog(side, `「${t.base.type === 'LEADER' ? '相手リーダー' : t.base.name}」を次のリフレッシュでアクティブにしない`); floatOn(t.uid, '凍結', 'dmg'); animClass(t.uid, 'hit');
             if (op.restSource && self && i === 0 && !isRestImmune(self)) { self.rested = true; await fireSelfRested(self, 'ownEffect'); flog(side, `「${self.base.name}」をレストにした`); }
           }
           break;
@@ -485,6 +493,7 @@
           if (t) {
             t.negSeq = durSeq(op.duration); flog(side, `「${t.base.type === 'LEADER' ? '相手リーダー' : t.base.name}」を効果無効`); floatOn(t.uid, '無効', 'dmg');
             if (op.amount) { addBuff(t, op.amount, op.battle ? 'battle' : durTag(op.duration, 'turn')); floatOn(t.uid, `${op.amount}`, 'dmg'); } // 無効＋パワー減（OP09-097闇水）
+            if (op.bounceIt && G.players[t.owner].chars.includes(t)) { if (!(await protectFromEffect(t, 'bounce', self))) { bounceCard(t); flog(side, `「${t.base.name}」を手札に戻した`); await checkAllyLeave(t.owner, t, 'oppEffect'); fireSimpleReact(side, 'onOppBounce'); } } // 「効果を無効にし、持ち主の手札に戻す」（EB05-029）
             if (op.koIfMaxCost != null && t.base.type !== 'LEADER' && (t.base.cost || 0) <= op.koIfMaxCost) { if (!(await protectFromEffect(t, 'ko', self))) await koCard(t, 'oppEffect'); } // 無効＋コスト条件KO（OP09-098闇穴道）
             if (op.koIfMaxEffPower != null && t.base.type !== 'LEADER' && power(t) <= op.koIfMaxEffPower) { if (!(await protectFromEffect(t, 'ko', self))) await koCard(t, 'oppEffect'); } // 無効＋パワー条件KO（OP06-074ゼファー）
           }
@@ -514,7 +523,8 @@
             let cands;
             if (op.leader && op.side === 'self') cands = [P.leader, ...P.chars].filter(c => matchFilter(c, opFilter(op)));
             else if (op.side === 'self') { cands = P.chars.filter(c => matchFilter(c, opFilter(op))); if (!cands.length && !op.filter && !op.name && !op.nameIncludes) cands = [P.leader]; }
-            else cands = op.includeLeader ? [G.players[o].leader, ...oppChars(side, opFilter(op))] : oppChars(side, opFilter(op)); // 相手のリーダーも対象に
+            else if (op.side === 'any') { const own = P.chars.filter(c => matchFilter(c, opFilter(op))), en = oppChars(side, opFilter(op)); cands = P.isCPU ? (op.amount > 0 ? own : en) : (op.amount > 0 ? [...own, ...en] : [...en, ...own]); } // 無指定の「キャラ1枚まで」＝両者のキャラから選べる（EB05-006・公式Q&A1475）
+            else cands = op.includeLeader ? [G.players[o].leader, ...oppChars(side, opFilter(op))].filter(c => !op.leaderFilter || matchFilter(c, opFilter(op))) : oppChars(side, opFilter(op)); // 相手のリーダーも対象に（leaderFilter=「相手のパワー6000以上の、リーダーかキャラ」のように条件がリーダーにも掛かる型）
             cands = cands.filter(Boolean).filter(c => !pmPicked.includes(c)); // 同一カードを2回選ばない（「N枚まで」＝別々のカード）
             if (op.excludeSelf && self) cands = cands.filter(c => c !== self); // 「このキャラ以外の」（ST01-005ジンベエ）
             const t = await chooseCard(targetSide === side ? side : side, cands,
@@ -639,17 +649,21 @@
           let c;
           if (P.isCPU) c = P.hand.slice().sort((a, b) => (a.base.counter || 0) - (b.base.counter || 0))[0];
           else c = await chooseFromHand(side, P.hand, 'ライフの上に置くカードを選択' + (op.optional ? '（任意）' : ''), null, op.optional);
-          if (!c) break;
+          if (!c) { ctx._declined = true; break; }
           P.hand.splice(P.hand.indexOf(c), 1); P.life.unshift(faceDown(c)); flog(side, '手札1枚をライフの上に置いた'); render(); break; }
         // 自分のライフ上1枚を公開し、そのコスト1につき self を+per(既定1000)パワー（このターン中）。OP15-119ルフィ
         case 'revealLifeCostBuff': { if (!P.life.length) break; if (!P.isCPU && !(await confirmUse(side, 'ライフ公開', 'ライフの上から1枚を公開して、そのコスト×1000パワーを上げますか？（相手にもカードが公開されます）', '公開する', 'しない'))) break; const cost = P.life[0].base.cost || 0; const amt = cost * (op.per || 1000); if (self && amt) { addBuff(self, amt, durTag(op.duration, 'turnEnd')); floatOn(self.uid, `+${amt}`, 'buff'); } flog(side, `ライフ上を公開(コスト${cost})→パワー+${amt}`); render(); break; } // ★「1枚までを公開する」＝任意。人間は確認（公開＝情報開示の実コストがある）。CPUは常に公開。Q&A1293: 表向きのライフでも公開宣言可＝表裏ゲートは設けない
         // 手札からfilter一致のキャラ1枚を選び、自分のライフの上に加える（faceUp=表向き）。OP10-103/107/119
         case 'handCharToLife': {
           const hclPool = op.fromTrash ? [...P.hand, ...P.trash] : P.hand; // fromTrash=「手札かトラッシュの」（ST13-003）
-          const cands = hclPool.filter(x => x.base.type === 'CHAR' && matchFilter(x, op.filter || {}));
+          const cands = hclPool.filter(x => (op.anyType || x.base.type === 'CHAR') && matchFilter(x, op.filter || {})); // anyType=「カード1枚まで」（イベント・ステージも可。OP18-099/100/101）
           if (!cands.length) break;
-          const c = P.isCPU ? cands.slice().sort((a, b) => (b.base.cost || 0) - (a.base.cost || 0))[0] : await chooseFromHand(side, cands, 'ライフの上に加えるキャラを選択（任意）', null, true);
-          if (!c) break; if (P.hand.includes(c)) P.hand.splice(P.hand.indexOf(c), 1); else P.trash.splice(P.trash.indexOf(c), 1); c._faceUp = !!op.faceUp; P.life.unshift(c); flog(side, `手札の「${c.base.name}」をライフの上に${op.faceUp ? '表向きで' : '裏向きで'}加えた`); render(); break;
+          const hasTrg = x => (x.base.fx && x.base.fx.trigger) ? 1 : 0;
+          const c = P.isCPU ? cands.slice().sort((a, b) => (op.anyType ? hasTrg(b) - hasTrg(a) : 0) || (b.base.cost || 0) - (a.base.cost || 0))[0] : await chooseFromHand(side, cands, op.anyType ? 'ライフに加えるカードを選択（任意）' : 'ライフの上に加えるキャラを選択（任意）', null, true);
+          if (!c) break; if (P.hand.includes(c)) P.hand.splice(P.hand.indexOf(c), 1); else P.trash.splice(P.trash.indexOf(c), 1); c._faceUp = !!op.faceUp;
+          const hclBottom = op.pos === 'choose' && P.life.length && !P.isCPU && (await showPrompt({ side, title: 'ライフに加える', text: `「${c.base.name}」をライフの上と下、どちらに加えますか？`, opts: [{ t: 'ライフの上', v: 'top', primary: true }, { t: 'ライフの下', v: 'bottom' }] })) === 'bottom'; // 「ライフの上か下に」
+          if (hclBottom) P.life.push(c); else P.life.unshift(c);
+          flog(side, `手札の「${c.base.name}」をライフの${hclBottom ? '下' : '上'}に${op.faceUp ? '表向きで' : '裏向きで'}加えた`); render(); break;
         }
         // このキャラをレストにするコスト（OP10-112キッド登場時）。既にレストなら不発。then実行。
         case 'restSelfCost': {
@@ -858,7 +872,7 @@
           if (!kcands.length) { ctx._declined = true; break; }
           const kt = P.isCPU ? kcands.slice().sort((a, b) => scoreChar(a) - scoreChar(b))[0] : await chooseCard(side, kcands, '⚠ KOする自分のキャラを選択（効果のコスト）', 'ownSmall', true, 'danger');
           if (!kt) { ctx._declined = true; break; }
-          ctx._committed = true; await koCard(kt, 'effect'); render();
+          ctx._committed = true; await koCard(kt, 'effect', { defer: !!op.deferKO }); render(); // deferKO=【KO時】はこの効果を解決してから（公式Q&A1566/1569）
           await runFx(op.then, ctx);
           break;
         }
@@ -1105,7 +1119,7 @@
         }
         // 自分のキャラ1枚（filter一致）を持ち主のデッキの下に置くコスト。任意。then実行
         case 'deckBottomOwnCharCost': {
-          const cands = ownChars(side, opFilter(op));
+          const cands = ownChars(side, opFilter(op)).filter(c => !op.excludeSelf || c !== self);
           if (!cands.length) break;
           if (!(await confirmUse(side, '自キャラをデッキ下', '自分のキャラ1枚をデッキの下に置いて効果を使いますか？', '置いて使う', undefined, { cls: 'danger' }))) break;
           const t = P.isCPU ? cands.slice().sort((a, b) => scoreChar(a) - scoreChar(b))[0] : await chooseCard(side, cands, 'デッキ下に置くキャラを選択（コスト）', 'ownSmall', true);
@@ -1135,6 +1149,7 @@
           let idx = 0;
           const chP = op.chooser === 'opp' ? G.players[o] : P; // chooser:'opp'=「相手は以下から1つを選ぶ」（ST20-005リンリン）。CPUは先頭選択（近似）
           if (chP.isCPU && op.cpuPick != null) idx = Math.min(op.cpuPick, opts.length - 1); // CPUが選択者のときの既定（OP17-049リンリン=CPUは手札2枚捨てを選ぶ）
+          if (chP.isCPU && op.cpuPickIf && checkCond(op.cpuPickIf.check, side, self)) idx = op.cpuPickIf.pick; // CPU: 条件が成り立つ時だけ別の選択肢（ST38-008＝KOできる相手がいればKO）
           if (!chP.isCPU) { const v = await showPrompt({ side: op.chooser === 'opp' ? o : side, title: '効果を選択', text: (op.chooser === 'opp' ? '相手の効果: ' : '') + '以下から1つを選ぶ', opts: opts.map((o, i) => ({ t: o.label || ('選択' + (i + 1)), v: 'opt:'+ i })) }); idx = (typeof v === 'string' && v.indexOf('opt:') === 0) ? +v.slice(4) : 0; }
           await runFx(opts[idx].fx, ctx); break;
         }
@@ -1270,6 +1285,12 @@
         // 自分のリーダー/ステージ/キャラ（filter一致）1枚をレストにするコスト。任意。払えた時 then を実行
         case 'restOwnAsCost': {
           const cnt = op.count || 1; // count枚をレストにできる（足りなければ不発）
+          if (op.incDon) { // 「自分のカードN枚をレストにできる」＝リーダー・キャラ・ステージ・ドン!!から合計N枚（公式Q&A1119/1124）
+            const cardsOk = [P.leader, P.stage, ...P.chars].filter(c => c && !c.rested && !isRestImmune(c));
+            const paid = await payRestOwn(side, cardsOk, cnt, { title: 'レストにする', text: `自分のカード${cnt}枚をレストにして効果を使います`, no: '使わない' });
+            if (!paid) { ctx._declined = true; break; }
+            flog(side, `${paid}をレストにした`); ctx._committed = true; render(); await runFx(op.then, ctx); break;
+          }
           if ([P.leader, P.stage, ...P.chars].filter(c => c && !c.rested && !isRestImmune(c) && matchFilter(c, opFilter(op))).length < cnt) break; // 「レストにできない」はコスト支払いにも使えない
           if (!(await confirmUse(side, 'レストにする', `カード${cnt}枚をレストにして効果を使いますか？`, 'レストして使う'))) break;
           const rested = [];
@@ -1309,7 +1330,7 @@
         case 'deckToTrash': { if (op.optional && !(await confirmUse(side, 'デッキをトラッシュ', `デッキの上から${op.n || 1}枚をトラッシュに置きますか？`, '置く', '置かない'))) { ctx._declined = true; break; } const k = Math.min(op.n || 1, P.deck.length); for (let i = 0; i < k; i++) P.trash.push(reset(P.deck.shift())); if (k) flog(side, `デッキ上${k}枚をトラッシュ`); if (k >= (op.n || 1) && op.then) await runFx(op.then, ctx); render(); break; } // ★then=コスト完済時のみ実行（OP12-090。デッキ不足で全額払えなければ効果なし）
         // 自分の手札またはトラッシュから filter一致のキャラ1枚を登場
         case 'playFromHandOrTrash': {
-          const cands = [...P.hand, ...P.trash].filter(c => c.base.type === 'CHAR' && matchFilter(c, op.filter) && !(c.base.fx && c.base.fx.static && c.base.fx.static.some(o2 => o2.op === 'cantPlayByEffect')));
+          const cands = [...P.hand, ...P.trash].filter(c => c.base.type === 'CHAR' && matchFilter(c, op.filter) && (P.trash.includes(c) || !summonBanned(side, c)) && !(c.base.fx && c.base.fx.static && c.base.fx.static.some(o2 => o2.op === 'cantPlayByEffect')));
           if (!cands.length) break;
           const t = P.isCPU ? cands[0] : await chooseCard(side, cands, '登場させるキャラ（手札/トラッシュ）', 'ownBig', op.optional !== false);
           if (!t) break;
@@ -1333,12 +1354,12 @@
           const cnt = op.count || 1; const usedNames = [];
           const costCard = ctx._costCard; // diffColorFrom:'costCard'=コストで戻したキャラと異なる色のみ（EB01-020）
           for (let k = 0; k < cnt; k++) {
-            let cands = P.hand.filter(c => c.base.type === 'CHAR' && matchFilter(c, opFilter(op)) && !(c.base.fx && c.base.fx.static && c.base.fx.static.some(o2 => o2.op === 'cantPlayByEffect'))); // ★opFilter=filterとトップレベル条件の併記を両方適用（旧: filter存在時にmaxCost等が無視される系統バグ）
+            let cands = P.hand.filter(c => c.base.type === 'CHAR' && matchFilter(c, opFilter(op)) && !summonBanned(side, c) && !(c.base.fx && c.base.fx.static && c.base.fx.static.some(o2 => o2.op === 'cantPlayByEffect'))); // ★opFilter=filterとトップレベル条件の併記を両方適用（旧: filter存在時にmaxCost等が無視される系統バグ）
             if (op.diffColorFrom === 'costCard' && costCard) cands = cands.filter(c => !(c.base.color || []).some(col => (costCard.base.color || []).includes(col))); // 戻したキャラと異なる色
             if (op.needsTrigger) cands = cands.filter(c => c.base.triggerText || (c.base.fx && c.base.fx.trigger));
             if (op.distinctName) cands = cands.filter(c => !usedNames.includes(normName(c.base.name))); // 「カード名の異なる」
             const c = await chooseFromHand(side, cands, cnt > 1 ? `登場させるキャラを選択（${k + 1}/${cnt}・任意）` : '登場させるキャラを選択（任意）', null, op.optional || cnt > 1);
-            if (!c) break; usedNames.push(normName(c.base.name)); P.hand.splice(P.hand.indexOf(c), 1); await summon(side, c, false); if (op.rested && P.chars.includes(c)) c.rested = true; // レストで登場（OP13-023/031）
+            if (!c) break; usedNames.push(normName(c.base.name)); P.hand.splice(P.hand.indexOf(c), 1); await summon(side, c, false, undefined, op.deferEnter ? { deferEnter: true } : undefined); if (op.rested && P.chars.includes(c)) c.rested = true; // レストで登場（OP13-023/031）
           }
           if (usedNames.length && op.then) await runFx(op.then, ctx); else if (!usedNames.length && op.then) ctx._declined = true; // then=「登場させた場合」の後続（OP08-098カルガラL＝辞退時はライフ回収しない）
           break;
@@ -1348,6 +1369,7 @@
           if (op.nameIncludes) cands = P.hand.filter(x => x.base.name.includes(op.nameIncludes));
           else if (op.name) cands = P.hand.filter(x => x.base.name === op.name);
           else cands = P.hand.slice();
+          cands = cands.filter(x => x.base.type !== 'CHAR' || (!summonBanned(side, x) && !(x.base.fx && x.base.fx.static && x.base.fx.static.some(o2 => o2.op === 'cantPlayByEffect')))); // 登場できないターン・「効果で登場しない」キャラは選べない（選ぶと手札から消えてしまう）
           if (op.filter) cands = cands.filter(x => matchFilter(x, op.filter)); // 追加の絞り込み（コスト等。OP10-026/027錦えもん=コスト6）
           const c = op.choose ? await chooseFromHand(side, cands, '登場させるキャラを選択' + (op.optional ? '（任意）' : ''), null, op.optional) : cands[0];
           if (c) { P.hand.splice(P.hand.indexOf(c), 1); if (c.base.type === 'STAGE') { if (P.stage) P.trash.push(reset(P.stage)); P.stage = c; c.owner = side; c.rested = false; flog(side, `ステージ「${c.base.name}」が登場`); if (c.base.fx && c.base.fx.onPlay && !isNegated(c)) await runFx(c.base.fx.onPlay, { self: c, side }); render(); } else { await summon(side, c, op.noEnter); if (op.rested && P.chars.includes(c)) c.rested = true; } } // STAGEはステージエリアへ（OP08-110/115）／rested=レストで登場（OP07-025コリブー）
@@ -1422,19 +1444,236 @@
           for (let i = 0; i < n; i++) { const cands = P.trash.filter(c => c.base.type === 'CHAR' && matchFilter(c, op.filter || {}) && !used.includes(normName(c.base.name))); const c = P.isCPU ? cands[0] : await chooseCard(side, cands, `トラッシュから登場（${i + 1}/${n}）`, 'ownBig', true); if (!c) break; used.push(normName(c.base.name)); P.trash.splice(P.trash.indexOf(c), 1); await summon(side, c, false, 'trash'); }
           break;
         }
+        /* ---------- まとめ払い・確認だけの任意効果 ---------- */
+        // 「A し、B できる：〜」＝複数のコストを一度に払う型（OP18-028/059/070/075/079・EB05-008/017/048）。
+        //   1つでも払えなければ発動できない。確認は1回だけで、テキストの順に払ってから then。種類は payCostsPayable のコメント参照
+        case 'payCosts': {
+          const costs = op.costs || [];
+          if (!payCostsPayable(side, self, costs)) { ctx._declined = true; break; }
+          if (!(await confirmUse(side, 'コストを支払う', `${costs.map(k => payCostLabel(k, self)).join('、')}：この効果を使いますか？`, '支払って使う', undefined, costs.some(k => ['discard', 'trashSelf', 'koOwn'].includes(k.kind)) ? { cls: 'danger' } : null))) { ctx._declined = true; break; }
+          ctx._committed = true;
+          for (const k of costs) await payOneCost(side, self, k, ctx);
+          render(); await runFx(op.then, ctx); break;
+        }
+        // 「〜してもよい。そうした場合、〜」（コストのない任意効果。OP18-022ルフィL）
+        case 'mayDo': { if (!(await confirmUse(side, '任意の効果', op.text || 'この効果を使いますか？', op.yes || '使う', op.no))) { ctx._declined = true; break; } ctx._committed = true; await runFx(op.then, ctx); break; }
+        // 自分のステージ1枚（filter一致）をKOするコスト（OP18-063/066/072）
+        case 'koOwnStageCost': {
+          const st = P.stage; if (!st || !matchFilter(st, opFilter(op))) { ctx._declined = true; break; }
+          if (!(await confirmUse(side, 'ステージをKO', `自分のステージ「${st.base.name}」をKOして効果を使いますか？`, 'KOして使う', undefined, { cls: 'danger' }))) { ctx._declined = true; break; }
+          P.don.rested += st.attachedDon || 0; P.stage = null; P.trash.push(reset(st)); ctx._committed = true; flog(side, `自分のステージ「${st.base.name}」をKO`); render();
+          await runFx(op.then, ctx); break;
+        }
+        // 自分のライフすべてを手札に加えるコスト（OP18-020。公式Q&A1512=ライフ0では払えない）
+        case 'lifeAllToHandCost': {
+          if (!P.life.length || P._noLifeToHandTurn === G.turnSeq) { ctx._declined = true; break; }
+          if (!(await confirmUse(side, 'ライフすべてを手札に', `自分のライフ${P.life.length}枚すべてを手札に加えて効果を使いますか？（ライフは0枚になります）`, '加えて使う', undefined, { cls: 'danger' }))) { ctx._declined = true; break; }
+          ctx._committed = true; const n = P.life.length; P.hand.push(...P.life.splice(0).map(faceDown)); flog(side, `自分のライフ${n}枚すべてを手札に加えた`); render();
+          fireSimpleReact(side, 'onLifeToHand'); await fireLifeLeft(side); await runFx(op.then, ctx); break;
+        }
+        // 自分のライフすべてをトラッシュに置くコスト（OP18-117。公式Q&A1539=ライフ0では何も起こらない）
+        case 'lifeTrashAllCost': {
+          if (!P.life.length) { ctx._declined = true; flog(side, 'ライフが0枚なので何も起こらない'); break; }
+          if (!(await confirmUse(side, 'ライフすべてをトラッシュ', `自分のライフ${P.life.length}枚すべてをトラッシュに置いて効果を使いますか？（ライフは0枚になります）`, '置いて使う', undefined, { cls: 'danger' }))) { ctx._declined = true; break; }
+          ctx._committed = true; const n = P.life.length; for (const c of P.life.splice(0)) P.trash.push(reset(c)); flog(side, `自分のライフ${n}枚すべてをトラッシュに置いた`); render();
+          await fireLifeLeft(side); await runFx(op.then, ctx); break;
+        }
+        // 「キャラすべてをトラッシュに置き、自分のデッキかトラッシュからカード名の異なる〜合計N枚までを登場させる。その後、デッキをシャッフル」（OP18-117バスターコール）
+        case 'trashAllAndDeploy': {
+          for (const sd of [o, side]) for (const t of G.players[sd].chars.slice()) {
+            if (!G.players[sd].chars.includes(t)) continue;
+            if (sd === o && (isImmune(t) || await protectFromEffect(t, 'trash', self))) continue;
+            removeCharTo(t, G.players[t.owner].trash); await checkAllyLeave(t.owner, t, t.owner === side ? 'ownEffect' : 'oppEffect');
+          }
+          flog(side, 'キャラすべてをトラッシュに置いた'); render();
+          const names = [], max = op.count || 5;
+          for (let i = 0; i < max; i++) {
+            const inDeck = P.deck.filter(c => c.base.type === 'CHAR' && matchFilter(c, op.filter || {}) && !names.includes(normName(c.base.name)));
+            const inTrash = P.trash.filter(c => c.base.type === 'CHAR' && matchFilter(c, op.filter || {}) && !names.includes(normName(c.base.name)));
+            const seen = new Set(), cands = [...inTrash, ...inDeck].filter(c => { const k = c.base.no + (P.trash.includes(c) ? ':t' : ':d'); if (seen.has(k)) return false; seen.add(k); return true; }); // 同じカードはまとめて1つ見せる
+            if (!cands.length) break;
+            const c = P.isCPU ? cands.slice().sort((a, b) => (b.base.power || 0) - (a.base.power || 0))[0] : await chooseCard(side, cands, `登場させるキャラを選択（${i + 1}/${max}・任意）`, 'ownBig', true);
+            if (!c) break;
+            names.push(normName(c.base.name)); const fromTrash = P.trash.includes(c), z = fromTrash ? P.trash : P.deck; z.splice(z.indexOf(c), 1);
+            await summon(side, c, false, fromTrash ? 'trash' : undefined, { deferEnter: true });
+          }
+          shuffle(P.deck); flog(side, `${names.length}枚を登場させ、デッキをシャッフルした`); render(); break;
+        }
+        // 「〜すべてにレストのドン!!N枚ずつまでを付与」（OP18-046=リーダーとキャラすべてに2枚ずつ ／ OP18-078=合計4枚までに1枚ずつ）。公式Q&A1525=1枚だけ・付与しないも選べる
+        case 'donAttachEach': {
+          const per = op.per || 1, pool = () => (op.incLeader ? [P.leader, ...P.chars] : P.chars).filter(c => matchFilter(c, opFilter(op)));
+          const give = (t, k) => { k = Math.min(k, P.don.rested); if (!k) return; t.attachedDon = (t.attachedDon || 0) + k; P.don.rested -= k; floatOn(t.uid, `ドン+${k}`, 'buff'); donFly(side, t.uid); flog(side, `「${t.base.name}」にレストのドン${k}枚を付与`); };
+          const max = Math.min(op.maxTargets != null ? op.maxTargets : 99, pool().length); if (!max || !P.don.rested) break;
+          const done = [];
+          if (P.isCPU) { for (const t of pool().sort((a, b) => ((canCardAttack(b) ? 1 : 0) - (canCardAttack(a) ? 1 : 0)) || (power(b) - power(a))).slice(0, max)) { if (!P.don.rested) break; give(t, per); done.push(t); } }
+          else {
+            let mode = 'each';
+            if (pool().length <= max && P.don.rested >= per * pool().length) mode = await showPrompt({ side, title: 'レストのドンを付与', text: `対象${pool().length}枚・レストのドン${P.don.rested}枚`, opts: [{ t: `すべてに${per}枚ずつ付与`, v: 'all', primary: true }, { t: '1枚ずつ選ぶ', v: 'each' }, { t: '付与しない', v: 'no', ghost: true }] });
+            if (mode === 'all') for (const t of pool()) { give(t, per); done.push(t); }
+            else if (mode === 'each') while (done.length < max && P.don.rested > 0) {
+              const t = await chooseCard(side, pool().filter(c => !done.includes(c)), `レストのドンを付与する対象（${done.length + 1}/${max}・残りドン${P.don.rested}枚・選ばないで終了）`, 'ownBig', true);
+              if (!t) break;
+              let k = 1; const m = Math.min(per, P.don.rested);
+              if (m > 1) { const v = await showPrompt({ side, title: '付与する枚数', text: `「${t.base.name}」に付与するレストのドンの枚数`, opts: Array.from({ length: m }, (_, i) => ({ t: `${m - i}枚`, v: String(m - i), primary: i === 0 })) }); k = parseInt(v, 10) || 1; }
+              give(t, k); done.push(t); render();
+            }
+          }
+          render(); if (done.length) await fireDonAttached(side); break;
+        }
+        // 「自分の〜を持つカード1枚までをアクティブにする」＝リーダー・キャラ・ステージから選ぶ（OP18-031/118）
+        case 'activateOwnCard': {
+          for (let i = 0; i < (op.count || 1); i++) {
+            const cands = [...P.chars, P.leader, P.stage].filter(c => c && c.rested && matchFilter(c, opFilter(op)));
+            const rank = c => (c.base.type === 'CHAR' ? (hasKw(c, 'blocker') ? 100000 : 10000) + power(c) : c.base.type === 'LEADER' ? 1 : 0); // CPU: ブロッカー→パワーの高いキャラ→リーダー
+            const t = P.isCPU ? cands.slice().sort((a, b) => rank(b) - rank(a))[0] : await chooseCard(side, cands, 'アクティブにする自分のカードを選択', 'ownBig', op.optional !== false);
+            if (!t) break; t.rested = false; flog(side, `「${t.base.name}」をアクティブにした`);
+          }
+          render(); break;
+        }
+        // 「相手の〜キャラ1枚までを、KOするか、レストにする」（EB05-043・OP18-101/109）
+        case 'koOrRestChar': {
+          const f = opFilter(op), koC = oppChars(side, f).filter(c => !isKoImmune(c)), rsC = oppChars(side, f).filter(c => !c.rested && !isRestImmune(c) && !isOppRestImmune(c));
+          if (!koC.length && !rsC.length) break;
+          let kind;
+          if (P.isCPU) kind = koC.length ? 'ko' : 'rest';
+          else { const opts = []; if (koC.length) opts.push({ t: '相手のキャラ1枚をKOする', v: 'ko', primary: true }); if (rsC.length) opts.push({ t: '相手のキャラ1枚をレストにする', v: 'rest', primary: !koC.length }); opts.push({ t: '何もしない', v: 'no', ghost: true }); kind = await showPrompt({ side, title: '効果を選択', text: 'KOするか、レストにするかを選んでください', opts }); }
+          if (kind === 'ko') await doOp({ op: 'ko', side: 'opp', filter: f, count: 1, optional: true }, ctx);
+          else if (kind === 'rest') await doOp({ op: 'restChar', side: 'opp', filter: f, count: 1, optional: true }, ctx);
+          break;
+        }
+        // 「手札から〜1枚までを公開する。公開したカードの【トリガー】効果を発動する」（OP18-105スパンダム）。
+        //   公式Q&A1537=公開したカードは手札に戻る。「このカードを登場させる」トリガーなら場に出る＝解決中は手札から抜いておき、どこにも行かなければ手札へ戻す
+        case 'revealHandTrigger': {
+          const cands = P.hand.filter(c => matchFilter(c, opFilter(op))); if (!cands.length) break;
+          const c = P.isCPU ? cands.filter(x => x.base.fx && x.base.fx.trigger).sort((a, b) => (b.base.cost || 0) - (a.base.cost || 0))[0] : await chooseFromHand(side, cands, '公開して【トリガー】を発動するカードを選択（任意）', null, true);
+          if (!c) break;
+          flog(side, `手札を公開: 「${c.base.name}」`); cardReveal(side, c.base.no, c.base.name, '手札公開', 'hand');
+          if (!(c.base.fx && c.base.fx.trigger)) { flog(side, '公開したカードに【トリガー】効果はない'); break; }
+          P.hand.splice(P.hand.indexOf(c), 1); flog(side, `【トリガー】「${c.base.name}」発動`);
+          await runFx(c.base.fx.trigger, { self: c, side });
+          if (![P.hand, P.chars, P.life, P.trash, P.deck].some(z => z.includes(c)) && P.stage !== c) P.hand.push(c);
+          (G._pendingReacts = G._pendingReacts || []).push(async () => { if (c.base.type === 'EVENT') await fireOwnEventUsed(side); await fireOppEvent(side, 'trigger'); await fireOnTrigger(side); });
+          render(); break;
+        }
+        // 「元々のパワーNで〜を持つキャラすべては、〜までバトルでKOされない」＝発動した時点で当てはまるキャラだけ（EB05-059・公式Q&A1492: 他の効果で元々のパワーが変わっているキャラは今の値で見る）
+        case 'grantBattleImmuneSnapshot': {
+          const ts = P.chars.filter(c => matchFilter(c, op.filter || {}) && (op.curBasePower == null || curBasePower(c) === op.curBasePower));
+          for (const t of ts) { t._battleImmuneUntil = durSeq(op.duration || 'untilNextEnd'); floatOn(t.uid, '無敵', 'buff'); }
+          if (ts.length) flog(side, `${ts.length}枚のキャラはバトルでKOされない`); render(); break;
+        }
         case 'denyBlockerVsLeader': P.denyBlock = true; flog(side, '相手はリーダーへのアタックをブロック不可'); break;
         case 'oppDamage': { for (let i = 0; i < op.n; i++) await dealLeaderDamage(o, { base: {} }, 1, false); break; }
-        case 'condBuff': case 'grantUnblockable': case 'unblockableAttack': break; // staticで処理
+        case 'condBuff': case 'damageReplace': case 'grantUnblockable': case 'unblockableAttack': break; // staticで処理
         default: break;
       }
       return true;
+    }
+    /* まとめ払い（payCosts）の部品。kind:
+         restDon=ドンN枚レスト / attachDonToLeader=リーダーにアクティブのドンN枚を付与 / donMinus=ドン!!-N /
+         restSelf・trashSelf=このカード / restOwn=自分の他のカードN枚レスト(filter) / koOwn=自分のキャラN枚KO(filter) /
+         discard=手札N枚を捨てる(filter) / reveal=手札N枚を公開(filter)
+       spentDon=この後に払うプレイコスト（CPUがイベントを使う前の見積もり用） */
+    function payCostPool(side, self, k) {
+      const P = G.players[side];
+      if (k.kind === 'discard' || k.kind === 'reveal') return P.hand.filter(c => c !== self && matchFilter(c, k.filter || {}));
+      if (k.kind === 'restOwn') return [P.leader, P.stage, ...P.chars].filter(c => c && c !== self && !c.rested && !isRestImmune(c) && matchFilter(c, k.filter || {}));
+      if (k.kind === 'koOwn') return P.chars.filter(c => matchFilter(c, k.filter || {}));
+      return [];
+    }
+    function payCostsPayable(side, self, costs, spentDon) {
+      const P = G.players[side], active = P.don.active - (spentDon || 0), onField = !!self && (P.leader === self || P.stage === self || P.chars.includes(self));
+      return !!costs && costs.length > 0 && costs.every(k => {
+        const n = k.n || 1;
+        if (k.kind === 'restDon' || k.kind === 'attachDonToLeader') return active >= n;
+        if (k.kind === 'donMinus') return donTotal(side) >= n;
+        if (k.kind === 'restSelf') return onField && !self.rested && !isRestImmune(self);
+        if (k.kind === 'trashSelf') return onField && self !== P.leader;
+        return payCostPool(side, self, k).length >= n;
+      });
+    }
+    function payCostLabel(k, self) {
+      const n = k.n || 1;
+      return { restDon: `ドン${n}枚をレスト`, attachDonToLeader: `リーダーにアクティブのドン${n}枚を付与`, donMinus: `ドン!!-${n}`, restSelf: `「${self ? self.base.name : 'このカード'}」をレスト`, trashSelf: `「${self ? self.base.name : 'このカード'}」をトラッシュ`, restOwn: `自分のカード${n}枚をレスト`, koOwn: `自分のキャラ${n}枚をKO`, discard: `手札${n}枚を捨てる`, reveal: `手札${n}枚を公開` }[k.kind] || k.kind;
+    }
+    async function payOneCost(side, self, k, ctx) {
+      const P = G.players[side], n = k.n || 1;
+      if (k.kind === 'restDon') { P.don.active -= n; P.don.rested += n; flog(side, `ドン${n}枚をレスト`); return; }
+      if (k.kind === 'attachDonToLeader') { P.don.active -= n; P.leader.attachedDon = (P.leader.attachedDon || 0) + n; floatOn(P.leader.uid, `ドン+${n}`, 'buff'); donFly(side, P.leader.uid); flog(side, `リーダーにアクティブのドン${n}枚を付与`); await fireDonAttached(side); return; }
+      if (k.kind === 'donMinus') { if (await returnDonChoose(side, n)) await fireDonReturned(side, n); return; }
+      if (k.kind === 'restSelf') { self.rested = true; await fireSelfRested(self, 'ownEffect'); flog(side, `「${self.base.name}」をレストにした`); return; }
+      if (k.kind === 'trashSelf') { const wasChar = P.chars.includes(self); removeCharTo(self, P.trash); flog(side, `「${self.base.name}」をトラッシュに置いた`); if (wasChar) await checkAllyLeave(side, self, 'ownEffect'); return; }
+      const picked = [];
+      for (let i = 0; i < n; i++) {
+        const pool = payCostPool(side, self, k).filter(c => !picked.includes(c)), prog = n > 1 ? `（${i + 1}/${n}）` : '';
+        let t;
+        if (k.kind === 'restOwn') t = P.isCPU ? cpuRestCostPick(side, pool) : await chooseCard(side, pool, 'レストにするカードを選択（コスト）' + prog, 'ownBig', false);
+        else if (k.kind === 'koOwn') t = P.isCPU ? pool.slice().sort((a, b) => scoreChar(a) - scoreChar(b))[0] : await chooseCard(side, pool, '⚠ KOする自分のキャラを選択（コスト）' + prog, 'ownSmall', false, 'danger');
+        else if (P.isCPU) t = pool.slice().sort((a, b) => ((a.base.cost || 0) - (b.base.cost || 0)) || ((a.base.counter || 0) - (b.base.counter || 0)))[0];
+        else t = await chooseFromHand(side, pool, (k.kind === 'discard' ? '⚠ 捨てるカードを選択' : '公開するカードを選択') + prog, null, false, k.kind === 'discard' ? 'danger' : '');
+        if (!t) break; picked.push(t);
+        if (k.kind === 'restOwn') { t.rested = true; await fireSelfRested(t, 'ownEffect'); flog(side, `「${t.base.name}」をレストにした`); }
+        else if (k.kind === 'koOwn') await koCard(t, 'effect', { defer: !!k.deferKO });
+      }
+      if (k.kind === 'discard' && picked.length) {
+        for (const c of picked) { P.hand.splice(P.hand.indexOf(c), 1); P.trash.push(reset(c)); }
+        ctx._costCard = picked[0]; flog(side, `手札${picked.length}枚を捨てた: ${picked.map(c => c.base.name).join('、')}`); await fireHandDiscarded(side, picked.length, self);
+      } else if (k.kind === 'reveal') { ctx._revealed = picked; flog(side, `手札${picked.length}枚を公開: ${picked.map(c => c.base.name).join('、')}`); }
     }
     function kwJa(k) { return { blocker: 'ブロッカー', rush: '速攻', doubleAttack: 'ダブルアタック', unblockable: 'ブロック不可', banish: 'バニッシュ', rushChar: '速攻：キャラ', attackActive: 'アクティブにもアタック可' }[k] || k; }
     function reset(c) { c.attachedDon = 0; c.rested = false; c.buffs = []; c.kwGrant = []; c.frozen = false; c.negSeq = null; c.noAtkSeq = null; c._faceUp = false; return c; }
     function faceDown(c) { if (c) c._faceUp = false; return c; } // 手札→ライフへ戻す時は裏向きに（表向きフラグ残留を防ぐ）
 
     /* ノラ/レオ系: 自分の元々パワー7000以下のキャラが相手効果で場を離れる時、代わりのコストで防ぐ（自動） */
+    // 複数のキャラが同時に場を離れる時、「代わりに〜できる」は1回払えば当てはまるキャラすべてを守る
+    //   （公式Q&A1426=OP17-021オリ婆・1559=ST37-009イガラム・OP17-023ナミ）。対象ごとに払う型（対象自身のパワー減・ライフへ移す等）は除く
+    const PROT_PER_TARGET = ['targetMinus', 'toLifeFaceDown', 'trashSelfDraw', 'free', 'charToBottom', 'deckBottomOther', 'selfLifeTrash'];
+    function protCovers(prot, p, target, cause) {
+      if (PROT_PER_TARGET.includes(prot.pay) || cause === 'battle') return false;
+      if (prot.onlyKO && cause && cause !== 'ko') return false;
+      if (prot.targetSelf) return p === target;
+      return prot.targetFilter ? matchFilter(target, prot.targetFilter) : (target.base.power || 0) <= 7000;
+    }
+    /* 自分のカードをn枚レストにして払う（「自分のカードN枚をレストにできる」・身代わりのレスト）。
+       cards=レストにできるカード（アクティブなリーダー・キャラ・ステージ）。cfg.noDon でなければアクティブのドン!!も同じ1枚として数える。
+       払えた時は「ドン!!2枚と「◯◯」」のような説明を返す。足りない・使わない時は null（何もレストにしない）。
+       ★選び終わってからまとめてレストにする＝途中でやめても払いかけにならない。 */
+    async function payRestOwn(side, cards, n, cfg) {
+      const P = G.players[side]; const don = cfg.noDon ? 0 : P.don.active;
+      if (cards.length + don < n) return null;
+      const lo = Math.max(0, n - cards.length), hi = Math.min(n, don); // レストにするドン!!の枚数の範囲
+      let d = 0; const picks = [];
+      if (P.isCPU) {
+        // 寝かせて得をするカード（【自分のターン中】レストになった時…＝ST32-003）・失うものが無いカード（このターン動けないキャラ・ステージ・相手ターンのリーダー）→ ドン!! → それ以外の順
+        const own = G.active === side; const free = c => c.base.type === 'STAGE' || (own ? !canCardAttack(c) || !!(c.base.fx && c.base.fx.onSelfRested) : c.base.type === 'LEADER');
+        while (picks.length + d < n) { const t = cpuRestCostPick(side, cards.filter(c => !picks.includes(c))); if (t && (d >= don || free(t))) picks.push(t); else d++; }
+      } else {
+        const opts = [];
+        for (let k = hi; k >= lo; k--) opts.push({ t: `${k ? `ドン!!${k}枚` : ''}${k && k < n ? '＋' : ''}${k < n ? `カード${n - k}枚` : ''}をレスト`, v: 'don:' + k, primary: k === hi });
+        opts.push({ t: cfg.no, v: 'no', ghost: true });
+        let v = await showPrompt({ side, title: cfg.title, text: cfg.noSrc ? cfg.text : withFxSrc(cfg.text), opts });
+        if (v === true && !lo) v = 'don:0'; // ドン!!を選べなかった版で記録したオンライン対戦のリプレイ（はい＝カードだけをレスト）
+        if (typeof v !== 'string' || v.indexOf('don:') !== 0) return null;
+        d = Number(v.slice(4));
+        while (picks.length + d < n) {
+          const t = await chooseCard(side, cards.filter(c => !picks.includes(c)), `レストにするカードを選択（${picks.length + 1}/${n - d}）`, 'ownBig', !picks.length);
+          if (!t) return null; picks.push(t);
+        }
+      }
+      P.don.active -= d; P.don.rested += d;
+      for (const c of picks) { c.rested = true; await fireSelfRested(c, 'ownEffect'); }
+      return [d ? `ドン!!${d}枚` : '', ...picks.map(c => `「${c.base.name}」`)].filter(Boolean).join('と');
+    }
+
     async function protectFromEffect(target, cause, source) {
+      const group = G._massSaved, chars = target && G.players[target.owner].chars;
+      if (group) for (const g of group) if (g.p.owner === target.owner && chars.includes(target) && protCovers(g.prot, g.p, target, cause)) { flog(target.owner, `【${g.p.base.name}】の身代わりで「${target.base.name}」も守った`); return true; }
+      G._protBy = null;
+      const saved = await protectFromEffectOne(target, cause, source);
+      if (saved && group && G._protBy) group.push(G._protBy);
+      G._protBy = null;
+      return saved;
+    }
+    async function protectFromEffectOne(target, cause, source) {
       if (!target) return false;
       // 「相手の効果ではKOされない」自身の常在: 効果KOのみ無効化（選択・パワー減少等は通すのでバックストップ）
       if (cause === 'ko' && isKoImmune(target)) { flog(target.owner, `「${target.base.name}」は相手の効果ではKOされない`); return true; }
@@ -1468,7 +1707,10 @@
       // 「相手の効果で場を離れない」自身の常在(condBuff immune): バウンス/デッキ送り/トラッシュ置きも無効化（選択・無効化・パワー減少は通す）
       if ((cause === 'bounce' || cause === 'deckBottom' || cause === 'trash') && isLeaveImmune(target)) { flog(target.owner, `「${target.base.name}」は相手の効果で場を離れない`); return true; }
       const ow = G.players[target.owner];
+      let protPending = null; // 【ターン1回】の身代わりを見送った・払えなかった時は未使用に戻す
+      const undoOnce = () => { if (protPending) { protPending.p._protTurn = protPending.prev; protPending = null; } };
       for (const p of [ow.leader, ...ow.chars, ow.stage]) { // リーダー/ステージ提供の身代わりも拾う（P-142ゴーイング・メリー号＝ステージ自身をトラッシュ）
+        undoOnce();
         if (!p || isNegated(p)) continue; // 効果無効中のキャラは身代わり保護を提供しない
         const st = p.base.fx && p.base.fx.static; if (!st) continue;
         const prot = st.find(o => o.op === 'leaveProtect'); if (!prot) continue;
@@ -1481,9 +1723,10 @@
         else if (prot.targetFilter) { if (!matchFilter(target, prot.targetFilter)) continue; }
         else if ((target.base.power || 0) > 7000) continue;
         if (prot.once === 'turn' && p._protTurn === G.turnSeq) continue; // 【ターン1回】制限
-        if (prot.once === 'turn') p._protTurn = G.turnSeq;
+        if (prot.once === 'turn') { protPending = { p, prev: p._protTurn }; p._protTurn = G.turnSeq; }
+        G._protBy = { p, prot };
         if (prot.pay === 'lifeToHand') { // 自分のライフ上1枚を手札に加えて肩代わり
-          if (!ow.life.length) continue;
+          if (!ow.life.length || ow._noLifeToHandTurn === G.turnSeq) continue;
           if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `ライフ上1枚を手札に加えて「${target.base.name}」を守りますか？`, '守る（ライフ→手札）', '守らない', { noSrc: true }))) continue;
           ow.hand.push(ow.life.shift()); flog(target.owner, `【${p.base.name}】ライフ上1枚を手札に加えて「${target.base.name}」を守った`); await fireLifeLeft(target.owner); return true;
         }
@@ -1499,19 +1742,23 @@
           ow.life.unshift(faceDown(reset(target))); flog(target.owner, `【${p.base.name}】「${target.base.name}」をライフの上に裏向きで加えた`); render(); return true;
         }
         if (prot.pay === 'restOwnCards') {
-          const n = prot.n || 2; const pool = [ow.leader, ...ow.chars].filter(c => c && c !== target && !c.rested && !isRestImmune(c) && !(prot.excludeLeader && c === ow.leader) && (!prot.filter || matchFilter(c, prot.filter))); // excludeLeader=「自分のキャラ」限定（リーダー除外。OP14-034）。filter=レスト対象の限定（OP11-110フカボシ＝魚人島/しらほし）
-          if (pool.length < n) continue;
-          if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `自分のカード${n}枚をレストにして「${target.base.name}」を守りますか？`, `守る（${n}枚レスト）`, '守らない', { noSrc: true }))) continue;
-          let picks;
-          if (ow.isCPU) picks = pool.slice().sort((a, b) => power(a) - power(b)).slice(0, n);
-          else { picks = []; for (let i = 0; i < n; i++) { const pk = await chooseCard(target.owner, pool.filter(c => !picks.includes(c)), `レストにするカード（${i + 1}/${n}）`, 'ownSmall', false); if (!pk) break; picks.push(pk); } if (picks.length < n) continue; }
-          for (const c of picks) { c.rested = true; await fireSelfRested(c, 'ownEffect'); }
-          flog(target.owner, `【${p.base.name}】カード${n}枚をレストにして「${target.base.name}」を守った`); return true;
+          // 既定=「自分のカード」（リーダー・キャラ・ステージ）。守られるキャラ自身もアクティブならレストにできる（公式Q&A1125/1129/1238/1350/1425）。
+          // incDon=ドン!!も選べる（「自分のカードN枚」と書かれたもの） ／ excludeLeader=「自分のキャラ」限定（OP14-034） ／ filter=レスト対象の限定（OP11-110フカボシ＝「魚人島」か「しらほし」）
+          const n = prot.n || 2; const pool = [ow.leader, ...ow.chars, ow.stage].filter(c => c && !c.rested && !isRestImmune(c) && !(prot.excludeLeader && c.base.type !== 'CHAR') && (!prot.filter || matchFilter(c, prot.filter)));
+          const paid = await payRestOwn(target.owner, pool, n, { title: `【${p.base.name}】身代わり`, text: `自分のカード${n}枚をレストにして「${target.base.name}」を守りますか？`, no: '守らない', noDon: !prot.incDon, noSrc: true });
+          if (!paid) continue;
+          flog(target.owner, `【${p.base.name}】${paid}をレストにして「${target.base.name}」を守った`); render(); return true;
         } else if (prot.pay === 'restSelf') {
           // 代わりにこのキャラ(p=身代わり元)をレストにして target を場に残す（OP12-027コウシロウ）。既にレストなら不可
           // allowSelf: 自分自身がKO対象のときも自身をレストにして残せる（OP17-023ナミの公式Q&A）
-          if ((p === target && !prot.allowSelf) || p.rested) continue;
-          if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `「${p.base.name}」をレストにして「${target.base.name}」を場に残しますか？`, '残す（このキャラをレスト）', '残さない', { noSrc: true }))) continue;
+          // discard: さらに自分の手札N枚を捨てる（OP12-048ロシナンテ）
+          const dn = prot.discard || 0;
+          if ((p === target && !prot.allowSelf) || p.rested || isRestImmune(p) || ow.hand.length < dn) continue;
+          if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `「${p.base.name}」をレストにし${dn ? `、手札${dn}枚を捨て` : ''}て「${target.base.name}」を場に残しますか？`, dn ? '残す（レスト＋手札を捨てる）' : '残す（このキャラをレスト）', '残さない', { noSrc: true }))) continue;
+          const ds = [];
+          while (ds.length < dn) { const rest = ow.hand.filter(h => !ds.includes(h)); const d = ow.isCPU ? rest.slice().sort((a, b) => (a.base.cost || 0) - (b.base.cost || 0))[0] : await chooseFromHand(target.owner, rest, `捨てるカードを選択（${ds.length + 1}/${dn}）`); if (!d) break; ds.push(d); }
+          if (ds.length < dn) continue;
+          for (const d of ds) { ow.hand.splice(ow.hand.indexOf(d), 1); ow.trash.push(reset(d)); }
           p.rested = true; await fireSelfRested(p, 'ownEffect'); flog(target.owner, `【${p.base.name}】自身をレストにして「${target.base.name}」を場に残した`); render(); return true;
         } else if (prot.pay === 'free') {
           // コスト無しで場を離れない（OP10-118ルフィ＝ターン1回相手の効果でKOされない。once:'turn'は上のゲートで消化済）
@@ -1559,12 +1806,29 @@
           bounceCard(p); flog(target.owner, `【${p.base.name}】自身を手札に戻して「${target.base.name}」を場に残した`); await checkAllyLeave(p.owner, p, 'ownEffect'); render(); return true;
         } else if (prot.pay === 'trashSelf') {
           // 代わりにこのカード(p=身代わり元。キャラ/ステージ)をトラッシュに置いて target を場に残す（P-142ゴーイング・メリー号）。p===target は不可
-          if (p === target) continue;
+          // allowSelf: このキャラ自身が場を離れる時も「代わりにトラッシュに置く」を選べる（OP18-026サンジ・公式Q&A1515）
+          if (p === target && !prot.allowSelf) continue;
+          if (ow.isCPU && prot.allowSelf && (p === target || scoreChar(p) >= scoreChar(target))) continue; // CPUは自分より価値の低いキャラを守るために身代わりにしない
+          const wasChar = ow.chars.includes(p);
           if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `「${p.base.name}」をトラッシュに置いて「${target.base.name}」を守りますか？`, '守る（トラッシュに置く）', '守らない', { cls: 'danger', noSrc: true }))) continue;
           if (ow.stage === p) { ow.don.rested += p.attachedDon || 0; ow.stage = null; ow.trash.push(reset(p)); }
           else if (ow.chars.includes(p)) removeCharTo(p, ow.trash);
           else continue;
-          flog(target.owner, `【${p.base.name}】自身をトラッシュに置いて「${target.base.name}」を守った`); render(); return true;
+          flog(target.owner, `【${p.base.name}】自身をトラッシュに置いて「${target.base.name}」を守った`); if (wasChar) await checkAllyLeave(target.owner, p, 'ownEffect'); render(); return true;
+        } else if (prot.pay === 'deckBottomSelf') {
+          // 代わりにこのキャラを持ち主のデッキの下に置く（ST37-009イガラム。公式Q&A1558=自分自身が離れる時も可）
+          if (p === target && !prot.allowSelf) continue;
+          if (ow.isCPU && (p === target || scoreChar(p) >= scoreChar(target))) continue;
+          if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `「${p.base.name}」をデッキの下に置いて「${target.base.name}」を守りますか？`, '守る（デッキの下に置く）', '守らない', { cls: 'danger', noSrc: true }))) continue;
+          removeCharTo(p, G.players[p.owner].deck); flog(target.owner, `【${p.base.name}】自身をデッキの下に置いて「${target.base.name}」を守った`); await checkAllyLeave(target.owner, p, 'ownEffect'); render(); return true;
+        } else if (prot.pay === 'donMinus') {
+          // 代わりにドン!!-N（付与中のドンからも戻せる。OP18-068/071）。restSelf:true=さらにこのキャラをレスト（OP18-069ソドム＆ゴモラ）
+          const n = prot.n || 1;
+          if (donTotal(target.owner) < n || (prot.restSelf && (p.rested || isRestImmune(p)))) continue;
+          if (!(await confirmUse(target.owner, `【${p.base.name}】身代わり`, `ドン!!-${n}${prot.restSelf ? `し、「${p.base.name}」をレストにして` : 'して'}「${target.base.name}」を守りますか？`, `守る（ドン-${n}${prot.restSelf ? '・レスト' : ''}）`, '守らない', { noSrc: true }))) continue;
+          if (!(await returnDonChoose(target.owner, n))) continue;
+          if (prot.restSelf) { p.rested = true; await fireSelfRested(p, 'ownEffect'); }
+          flog(target.owner, `【${p.base.name}】ドン!!-${n}して「${target.base.name}」を守った`); await fireDonReturned(target.owner, n); render(); return true;
         } else if (prot.pay === 'koSelf') {
           // このキャラ(p)自身をKO(代わりにトラッシュへ)して target を守る。
           // allowSelf: 自身が手札/デッキ下へ送られる場合も「代わりに自身をKO」を選べる（OP17-015マルコの公式Q&A）
@@ -1617,6 +1881,7 @@
           flog(target.owner, `【${p.base.name}】「${sac.base.name}」をデッキ下に置き「${target.base.name}」を守った`); return true;
         }
       }
+      undoOnce();
       return false;
     }
 

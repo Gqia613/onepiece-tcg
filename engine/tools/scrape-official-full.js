@@ -10,10 +10,10 @@ const cp = require('child_process'), fs = require('fs'), path = require('path');
 const OUT = path.resolve(__dirname, 'official-full.json');
 // scrape-cards.js と同じ全シリーズID（OP01-16 / EB / PRB / ST / プロモ・限定）
 const SERIES = [
-  550101, 550102, 550103, 550104, 550105, 550106, 550107, 550108, 550109, 550110, 550111, 550112, 550113, 550114, 550115, 550116, 550117,
-  550201, 550202, 550203, 550204, 550301, 550302,
+  550101, 550102, 550103, 550104, 550105, 550106, 550107, 550108, 550109, 550110, 550111, 550112, 550113, 550114, 550115, 550116, 550117, 550118,
+  550201, 550202, 550203, 550204, 550205, 550301, 550302,
   550001, 550002, 550003, 550004, 550005, 550006, 550007, 550008, 550009, 550010, 550011, 550012, 550013, 550014, 550015, 550016, 550017, 550018, 550019, 550020, 550021, 550022, 550023, 550024, 550025, 550026, 550027, 550028, 550029, 550030,
-  550031, 550032, 550033, 550034, 550035, 550036,
+  550031, 550032, 550033, 550034, 550035, 550036, 550037, 550038,
   550701, 550801, 550901
 ];
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/537.36 Chrome/120 Safari/537.36';
@@ -31,7 +31,7 @@ function parse(block, seriesId) {
   const spans = [...info.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1].trim());
   const rarity = spans[1] || '';
   const typeRaw = spans[2] || '';
-  const type = { LEADER: 'LEADER', CHARACTER: 'CHAR', EVENT: 'EVENT', STAGE: 'STAGE' }[typeRaw] || typeRaw;
+  const type = { LEADER: 'LEADER', CHARACTER: 'CHAR', 'キャラクタークター': 'CHAR', EVENT: 'EVENT', STAGE: 'STAGE' }[typeRaw] || typeRaw;
   const name = txt((b.match(/<div class="cardName">([\s\S]*?)<\/div>/) || [])[1]);
   const costM = b.match(/<div class="cost"><h3>([^<]*)<\/h3>([\s\S]*?)<\/div>/);
   const costVal = costM ? num(costM[2]) : null;
@@ -43,7 +43,7 @@ function parse(block, seriesId) {
   const feature = txt((b.match(/<div class="feature"><h3>[^<]*<\/h3>([\s\S]*?)<\/div>/) || [])[1]);
   const text = txt((b.match(/<div class="text"><h3>[^<]*<\/h3>([\s\S]*?)<\/div>/) || [])[1]);
   const trigger = txt((b.match(/<div class="trigger"><h3>[^<]*<\/h3>([\s\S]*?)<\/div>/) || [])[1]);
-  const set = txt((b.match(/<div class="getInfo"><h3>[^<]*<\/h3>([\s\S]*?)<\/div>/) || [])[1]);
+  const set = txt(((b.match(/<div class="getInfo"><h3>[^<]*<\/h3>([\s\S]*?)<\/div>/) || [])[1] || '').split('<div')[0]); // 2026-12: 入手情報の中にボタン（カードリスト/商品情報）が入れ子になった＝手前の文字だけ取る
   const c = {
     no, name, rarity, type,
     color: colorRaw ? colorRaw.split(/[/／]/).map(s => s.trim()).filter(Boolean) : [],
@@ -69,9 +69,9 @@ function parse(block, seriesId) {
    接頭辞だけで「弾」を出すとデッキビルダーの弾フィルタに ST31〜36 のリーダーも再録札も出せない → 収録弾を正本として記録する。
    キーは _pN/_rN を剥がした base番号（＝カードの同一性。別イラストは base の収録弾を継承する）。 */
 const SETCODE = {};
-for (let i = 1; i <= 36; i++) SETCODE[550000 + i] = 'ST' + String(i).padStart(2, '0');
-for (let i = 1; i <= 17; i++) SETCODE[550100 + i] = 'OP' + String(i).padStart(2, '0');
-for (let i = 1; i <= 4; i++) SETCODE[550200 + i] = 'EB' + String(i).padStart(2, '0');
+for (let i = 1; i <= 38; i++) SETCODE[550000 + i] = 'ST' + String(i).padStart(2, '0');
+for (let i = 1; i <= 18; i++) SETCODE[550100 + i] = 'OP' + String(i).padStart(2, '0');
+for (let i = 1; i <= 5; i++) SETCODE[550200 + i] = 'EB' + String(i).padStart(2, '0');
 for (let i = 1; i <= 2; i++) SETCODE[550300 + i] = 'PRB' + String(i).padStart(2, '0');
 // 550701(ファミリーデッキセット)/550801(限定商品)/550901(プロモ) は独自の弾コードを作らず、カード番号の接頭辞（P 等）をそのまま使う
 const baseOf = no => no.replace(/_[pr]\d+$/, '');

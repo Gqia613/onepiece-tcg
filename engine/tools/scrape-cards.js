@@ -9,10 +9,10 @@ const cp = require('child_process'), fs = require('fs'), path = require('path');
 const OUT = path.resolve(__dirname, '..', 'cards.js');
 // OP01-16 / EB / PRB / ST / プロモ・限定の全シリーズID（公式 series= の値）
 const SERIES = [
-  550101, 550102, 550103, 550104, 550105, 550106, 550107, 550108, 550109, 550110, 550111, 550112, 550113, 550114, 550115, 550116, 550117,
-  550201, 550202, 550203, 550204, 550301, 550302,
+  550101, 550102, 550103, 550104, 550105, 550106, 550107, 550108, 550109, 550110, 550111, 550112, 550113, 550114, 550115, 550116, 550117, 550118,
+  550201, 550202, 550203, 550204, 550205, 550301, 550302,
   550001, 550002, 550003, 550004, 550005, 550006, 550007, 550008, 550009, 550010, 550011, 550012, 550013, 550014, 550015, 550016, 550017, 550018, 550019, 550020, 550021, 550022, 550023, 550024, 550025, 550026, 550027, 550028, 550029, 550030,
-  550031, 550032, 550033, 550034, 550035, 550036,
+  550031, 550032, 550033, 550034, 550035, 550036, 550037, 550038,
   550701, 550801, 550901
 ];
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/537.36 Chrome/120 Safari/537.36';
@@ -28,7 +28,7 @@ function parse(block) {
   const info = (b.match(/<div class="infoCol">([\s\S]*?)<\/div>/) || [])[1] || '';
   const spans = [...info.matchAll(/<span>([^<]*)<\/span>/g)].map(m => m[1].trim());
   const typeRaw = spans[2] || '';
-  const type = { LEADER: 'LEADER', CHARACTER: 'CHAR', EVENT: 'EVENT', STAGE: 'STAGE' }[typeRaw] || typeRaw;
+  const type = { LEADER: 'LEADER', CHARACTER: 'CHAR', 'キャラクタークター': 'CHAR', EVENT: 'EVENT', STAGE: 'STAGE' }[typeRaw] || typeRaw;
   const name = txt((b.match(/<div class="cardName">([\s\S]*?)<\/div>/) || [])[1]);
   const costM = b.match(/<div class="cost"><h3>([^<]*)<\/h3>([\s\S]*?)<\/div>/);
   const costVal = costM ? num(costM[2]) : null;
@@ -47,9 +47,11 @@ function parse(block) {
 }
 /* ★2パス方式（base版優先・scrape-official-full.js と対）: 他弾カードのSP再録(_pN)が
    先にスクレイプされる弾のページに載っていても、base版のデータを必ず優先する。 */
-const byNo = {}; const parallels = []; let totalBlocks = 0;
+const byNo = {}; const parallels = []; let totalBlocks = 0; const failed = [];
 for (const id of SERIES) {
-  const html = fetchSeries(id);
+  let html = fetchSeries(id);
+  if (!html || html.length < 2000) { cp.execSync('sleep 2'); html = fetchSeries(id); } // 1回だけリトライ（scrape-official-full.js と対）
+  if (!html || html.length < 2000) { failed.push(id); console.error('skip(取得失敗)', id); continue; }
   const blocks = html.match(/<dl class="modalCol"[\s\S]*?<\/dl>/g) || [];
   totalBlocks += blocks.length;
   for (const blk of blocks) {
@@ -67,3 +69,4 @@ const cards = Object.values(byNo);
 fs.writeFileSync(OUT, 'window.CARD_DB=' + JSON.stringify(cards) + ';\n');
 const byType = {}; for (const c of cards) byType[c.type] = (byType[c.type] || 0) + 1;
 console.log(`完了: ブロック${totalBlocks} / ユニーク${cards.length} / 種別 ${JSON.stringify(byType)} → ${OUT} (${(fs.statSync(OUT).size / 1024 | 0)}KB)`);
+if (failed.length) { console.log('★取得失敗シリーズ(要再実行): ' + failed.join(', ')); process.exitCode = 1; }

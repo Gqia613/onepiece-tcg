@@ -289,7 +289,7 @@ window.CARD_FX = {
   // OP14-018: 【カウンター】自分にパワー8000以上キャラがいれば、リーダーかキャラ1枚を このバトル中+4000
   "OP14-018": {"counter":{"cost":0,"fx":[{"op":"cond","check":{"or":[{"selfChar":{"minEffPower":8000}},{"oppChar":{"minEffPower":8000}}]},"then":[{"op":"counterBuff","amount":4000}]}]},"trigger":[{"op":"playCharFromHand","filter":{"maxPower":2000,"color":"赤"},"count":1,"optional":true}]},
   // OP14-036: 【カウンター】自分のカード1枚をレストにできる：リーダーかキャラ1枚を このバトル中+4000
-  "OP14-036": {"counter":{"cost":0,"fx":[{"op":"restOwnAsCost","then":[{"op":"counterBuff","amount":4000}]}]},"trigger":[{"op":"restOwnAsCost","then":[{"op":"restChar","side":"opp","filter":{"maxPower":7000},"count":1,"optional":true}]}]},
+  "OP14-036": {"counter":{"cost":0,"fx":[{"op":"restOwnAsCost","incDon":true,"then":[{"op":"counterBuff","amount":4000}]}]},"trigger":[{"op":"restOwnAsCost","incDon":true,"then":[{"op":"restChar","side":"opp","filter":{"maxPower":7000},"count":1,"optional":true}]}]},
   // OP14-077: 【カウンター】リーダーかキャラ1枚+4000→相手にパワー6000以上いればドンデッキからレスト追加
   "OP14-077": {"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":4000},{"op":"cond","check":{"oppChar":{"minEffPower":6000}},"then":[{"op":"donFromDeck","n":1,"mode":"rest"}]}]}},
   // OP14-010: 【KO時】デッキ上5枚から「ホーキンス」以外のパワー2000以下の《超新星》1枚を登場
@@ -301,7 +301,7 @@ window.CARD_FX = {
   // OP14-025: 【登場時】リーダーが「クロ」なら手札のコスト6以下《東の海》1枚を登場
   "OP14-025": {"onPlay":[{"op":"cond","check":{"leaderNameIncludes":"クロ"},"then":[{"op":"playCharFromHand","maxCost":6,"filter":{"traitIncludes":"東の海"},"count":1,"optional":true}]}]},
   // OP14-033: 【登場時】相手コスト5以下2枚を次相手エンド終了までレスト不可 ／【KO時】自カード1枚レスト：手札のコスト5以下の緑キャラ登場
-  "OP14-033": {"onPlay":[{"op":"restImmune","side":"opp","maxCost":5,"count":2,"duration":"untilNextEnd","optional":true}],"onKO":[{"op":"restOwnAsCost","then":[{"op":"playCharFromHand","filter":{"color":"緑","maxCost":5},"count":1,"optional":true}]}]},
+  "OP14-033": {"onPlay":[{"op":"restImmune","side":"opp","maxCost":5,"count":2,"duration":"untilNextEnd","optional":true}],"onKO":[{"op":"restOwnAsCost","incDon":true,"then":[{"op":"playCharFromHand","filter":{"color":"緑","maxCost":5},"count":1,"optional":true}]}]},
   // OP14-046: 【起動メイン】自身をトラッシュ：魚人/人魚のリーダーかキャラ1枚を このターン中+2000
   "OP14-046": {"act":{"label":"自身トラッシュ:魚人/人魚に+2000","cost":{},"fx":[{"op":"trashSelfCost","then":[{"op":"powerMod","side":"self","leader":true,"amount":2000,"count":1,"filter":{"or":[{"traitIncludes":"魚人族"},{"traitIncludes":"人魚族"}]},"optional":true}]}]}},
   // OP14-052: 【ブロッカー】(text) 【登場時】手札3枚捨て：手札のコスト6以下《インペルダウン》1枚を登場
@@ -375,15 +375,15 @@ window.CARD_FX = {
   // OP14-039 STAGE: 【登場時】リーダー「ミホーク」なら1ドロー ／【自分のターン終了時】リーダー「ミホーク」ならドン1枚をアクティブに
   "OP14-039": {"onPlay":[{"op":"cond","check":{"leaderName":"ジュラキュール・ミホーク"},"then":[{"op":"draw","n":1}]}],"onTurnEnd":[{"op":"cond","check":{"leaderName":"ジュラキュール・ミホーク"},"then":[{"op":"donActivate","n":1}]}]},
   // OP14-037: 【メイン】自カード3枚レスト：相手のレストの元々パワー7000以下1枚KO ／【カウンター】リーダー+3000
-  "OP14-037": {"main":{"fx":[{"op":"restOwnAsCost","count":3,"then":[{"op":"ko","side":"opp","filter":{"maxPower":7000,"restedOnly":true},"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"leaderBuff","amount":3000,"duration":"battle"}]}},
+  "OP14-037": {"main":{"fx":[{"op":"restOwnAsCost","incDon":true,"count":3,"then":[{"op":"ko","side":"opp","filter":{"maxPower":7000,"restedOnly":true},"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"leaderBuff","amount":3000,"duration":"battle"}]}},
   // OP14-038: 【メイン】自カード2枚レスト：1ドロー＋相手の元々パワー7000以下1枚レスト ／【カウンター】リーダー+3000
-  "OP14-038": {"main":{"fx":[{"op":"restOwnAsCost","count":2,"then":[{"op":"draw","n":1},{"op":"restChar","side":"opp","filter":{"maxPower":7000},"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"leaderBuff","amount":3000,"duration":"battle"}]}},
+  "OP14-038": {"main":{"fx":[{"op":"restOwnAsCost","incDon":true,"count":2,"then":[{"op":"draw","n":1},{"op":"restChar","side":"opp","filter":{"maxPower":7000},"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"leaderBuff","amount":3000,"duration":"battle"}]}},
   // OP14-119: 【自ターン中】レストになった時、相手コスト9以下1枚を次相手エンドまでレスト不可 ／【相手アタック時】【ターン1回】手札1捨て：リーダーかキャラ1枚を このバトル中+2000
   "OP14-119": {"onSelfRested":[{"op":"restImmune","side":"opp","maxCost":9,"duration":"untilNextEnd","count":1,"optional":true}],"onOppAttack":[{"op":"discardCost","count":1,"once":"turn","then":[{"op":"powerMod","side":"self","leader":true,"amount":2000,"battle":true,"count":1,"optional":true}]}]},
   // OP14-120: 【登場時】相手コスト9以下1枚を次相手エンドまでアタック不可→コスト0か8以上いれば1ドロー ／【KO時】手札1捨て：このキャラをトラッシュから登場
   "OP14-120": {"onPlay":[{"op":"setAttackBan","side":"opp","maxCost":9,"duration":"untilNextEnd","count":1,"optional":true},{"op":"cond","check":{"or":[{"oppChar":{"maxCost":0}},{"oppChar":{"minCost":8}}]},"then":[{"op":"draw","n":1}]}],"onKO":[{"op":"discardCost","count":1,"then":[{"op":"reviveSelf"}]}]},
   // OP14-029: 【相手ターン中】このキャラが相手効果で場を離れる場合、代わりに自カード1枚レスト ／【起動メイン】自カード2枚レスト：このキャラを次相手エンドまで+2000
-  "OP14-029": {"static":[{"op":"leaveProtect","targetSelf":true,"pay":"restOwnCards","n":1}],"act":{"label":"自カード2枚レスト:自身+2000","cost":{},"fx":[{"op":"restOwnAsCost","count":2,"then":[{"op":"powerMod","target":"self","amount":2000,"duration":"untilNextEnd"}]}]}},
+  "OP14-029": {"static":[{"op":"leaveProtect","targetSelf":true,"when":"oppTurn","pay":"restOwnCards","incDon":true,"n":1}],"act":{"label":"自カード2枚レスト:自身+2000","cost":{},"fx":[{"op":"restOwnAsCost","incDon":true,"count":2,"then":[{"op":"powerMod","target":"self","amount":2000,"duration":"untilNextEnd"}]}]}},
   /* ===== OP14 バッチ7（新op koStage/selfDamage/negateSelf/setSummonBan/basePower・新hook onSelfHandDiscarded・汎用リダイレクトリーダー） ===== */
   // OP14-027 シャンクス: 【自分のターン中】レストになった時、相手の元々パワー7000以下1枚までレスト ／【相手のターン中】レストの場合、相手のキャラすべてパワー-1000
   "OP14-027": {"onSelfRested":[{"op":"restChar","side":"opp","filter":{"maxPower":7000},"count":1,"optional":true}],"static":[{"op":"oppStaticPowerMod","power":-1000,"cond":{"and":[{"oppTurn":true},{"selfRested":true}]}}]},
@@ -404,7 +404,7 @@ window.CARD_FX = {
   // OP14-024 錦えもん: 【登場時】ドン3アクティブ→このターン登場不可 ／【KO時】相手のカード1枚までレスト
   "OP14-024": {"onPlay":[{"op":"donActivate","n":3},{"op":"setSummonBan"}],"onKO":[{"op":"restChar","side":"opp","count":1,"optional":true,"includeLeader":true,"includeStage":true}]},
   // OP14-020 ミホーク LEADER: 【起動メイン】自カード1枚レスト：コスト5以上キャラがいればドン3アクティブ→このターン登場不可
-  "OP14-020": {"static":[{"op":"condBuff","cond":{"oppLeaderAttr":"斬"},"power":1000}],"act":{"label":"自カード1枚レスト:コスト5以上いればドン3アクティブ+登場不可","cost":{},"fx":[{"op":"restOwnAsCost","count":1,"then":[{"op":"cond","check":{"selfChar":{"minCost":5}},"then":[{"op":"donActivate","n":3},{"op":"setSummonBan"}]}]}]}},
+  "OP14-020": {"static":[{"op":"condBuff","cond":{"oppLeaderAttr":"斬"},"power":1000}],"act":{"label":"自カード1枚レスト:コスト5以上いればドン3アクティブ+登場不可","cost":{},"fx":[{"op":"restOwnAsCost","incDon":true,"count":1,"then":[{"op":"cond","check":{"selfChar":{"minCost":5}},"then":[{"op":"donActivate","n":3},{"op":"setSummonBan"}]}]}]}},
   // OP14-045 クロオビ: 効果で自分の手札が捨てられた時このターン【速攻】 ／【KO時】1ドロー
   "OP14-045": {"onSelfHandDiscarded":[{"op":"giveKeyword","target":"self","kw":"rush"}],"onKO":[{"op":"draw","n":1}]},
   // OP14-049 ジンベエ: 効果で自分の手札が捨てられた時このターン【速攻】 ／【登場時】ドン2レスト：2ドロー＋コスト7以下キャラ1枚まで手札へ
@@ -464,7 +464,7 @@ window.CARD_FX = {
   "OP15-032": {"onPlay":[{"op":"restChar","side":"opp","count":1,"optional":true,"includeLeader":true,"includeStage":true}],"act":{"label":"トラッシュ置きキャラをアクティブ","cost":{},"fx":[{"op":"trashSelfCost","then":[{"op":"cond","check":{"leaderTrait":"麦わらの一味"},"then":[{"op":"activateOwnChar","count":1,"optional":true,"filter":{"maxBaseCost":8}}]}]}]}},
   "OP15-033": {"onPlay":[{"op":"cond","check":{"leaderTrait":"魚人族"},"then":[{"op":"activateOwnChar","all":true,"incLeader":true,"filter":{"type":"LEADER"}}]},{"op":"lifeToHand","n":1}]},
   "OP15-034": {"onPlay":[{"op":"cond","check":{"selfTurn":true},"then":[{"op":"powerMod","side":"self","amount":2000,"count":1,"optional":true,"filter":{"nameIncludes":"ブルック"}}]}]},
-  "OP15-035": {"static":[{"op":"leaveProtect","pay":"restOwnCards","n":2}]},
+  "OP15-035": {"static":[{"op":"leaveProtect","pay":"restOwnCards","incDon":true,"n":2}]},
   "OP15-036": {"onPlay":[{"op":"ko","side":"opp","count":1,"optional":true,"filter":{"restedOnly":true,"maxCost":4}}],"onAttack":[{"op":"ko","side":"opp","count":1,"optional":true,"filter":{"restedOnly":true,"maxCost":4}}]},
   "OP15-037": {"main":{"fx":[{"op":"search","look":5,"count":1,"filter":{"trait":"東の海","nameExcludes":"強ェ弱ェは結果が決めるのさ"}}]},"trigger":[{"op":"draw","n":1}]},
   "OP15-038": {"main":{"fx":[{"op":"lock","restedOnly":true,"optional":true,"filter":{"maxCost":8,"minAttachedDon":2}}]},"counter":{"fx":[{"op":"powerMod","side":"self","amount":4000,"count":1,"battle":true,"optional":true,"filter":{"name":"クリーク"}}]}},
@@ -544,7 +544,7 @@ window.CARD_FX = {
   "OP16-030": {"onPlay":[{"op":"lock","side":"opp","count":1,"restedOnly":true,"optional":true}],"onTurnEnd":[{"op":"activateOwnChar","all":true,"filter":{"maxCost":5,"color":"緑"}}]},
   "OP16-031": {"onKO":[{"op":"playSpecificFromHand","name":"インペルダウンの囚人","choose":true,"optional":true}]},
   "OP16-032": {"static":[{"op":"unblockableAttack"}],"onPlay":[{"op":"restImmune","side":"opp","count":1,"optional":true,"duration":"untilNextEnd","filter":{"nameExcludes":"モンキー・Ｄ・ルフィ"}}]},
-  "OP16-033": {"static":[{"op":"leaveProtect","pay":"restOwnCards","n":2,"onlyKO":true,"targetFilter":{"name":"モーリー"}},{"op":"unblockableAttack"}]},
+  "OP16-033": {"static":[{"op":"leaveProtect","pay":"restOwnCards","incDon":true,"n":2,"onlyKO":true,"targetFilter":{"name":"モーリー"}},{"op":"unblockableAttack"}]},
   "OP16-034": {"static":[{"op":"countBuff","of":"selfChars","distinctBy":"name","amount":1000,"cond":{"and":["donX1","selfTurn"]}}],"onPlay":[{"op":"search","look":3,"filter":{"trait":"インペルダウン"},"optional":true}]},
   "OP16-035": {"onPlay":[{"op":"restChar","side":"opp","count":1,"optional":true,"includeLeader":true,"includeStage":true},{"op":"discardCost","count":1,"filter":{},"then":[{"op":"donAttach","target":"leader","n":3}]}]},
   "OP16-036": {"onPlay":[{"op":"restChar","side":"opp","count":1,"maxCost":4,"optional":true}],"onAttack":[{"op":"setPower","target":"self","valueFrom":"oppLeaderPower","duration":"turn"}]},
@@ -891,8 +891,8 @@ window.CARD_FX = {
   "OP12-046": {"onPlay":[{"op":"discardOwn","n":2}],"act":{"label":"自身トラッシュ:コスト5以下を手札に戻す","cost":{},"fx":[{"op":"trashSelfCost","then":[{"op":"bounce","side":"any","maxCost":5,"count":1,"optional":true}]}]}},
   // OP12-047 センゴク: 【登場時】手札1捨て：デッキ上5枚から「センゴク」以外の海軍2枚を手札へ
   "OP12-047": {"onPlay":[{"op":"discardCost","count":1,"then":[{"op":"search","look":5,"count":2,"filter":{"trait":"海軍","nameExcludes":"センゴク"},"optional":true}]}]},
-  // OP12-048 ドンキホーテ・ロシナンテ(青): 青海軍が相手効果で場を離れる代わりに自カード1枚レスト（※「手札1捨て」併用は近似で省略）
-  "OP12-048": {"static":[{"op":"leaveProtect","targetFilter":{"color":"青","traitIncludes":"海軍"},"pay":"restOwnCards","n":1}]},
+  // OP12-048 ドンキホーテ・ロシナンテ(青): 相手ターン中、青海軍が相手効果で場を離れる代わりにこのキャラをレスト＋手札1枚を捨てる
+  "OP12-048": {"static":[{"op":"leaveProtect","when":"oppTurn","targetFilter":{"color":"青","traitIncludes":"海軍"},"pay":"restSelf","allowSelf":true,"discard":1}]},
   // OP12-051 ヒナ: 【起動メイン】レスト＋手札1捨て：相手の元々コスト4以下1枚はこのターン【ブロッカー】不可
   "OP12-051": {"act":{"label":"レスト+手札1捨て:相手4以下をブロッカー不可","cost":{},"fx":[{"op":"cond","check":{"selfHand":{"min":1}},"then":[{"op":"restSelfCost","then":[{"op":"discardOwn","n":1},{"op":"denyBlocker","side":"opp","filter":{"maxBaseCost":4},"count":1,"optional":true}]}]}]}},
   // OP12-053 ボルサリーノ: 【ターン1回】場を離れる代わりに手札1捨て ／【相手のターン中】リーダー海軍なら【ブロッカー】＋1000
@@ -1165,7 +1165,7 @@ window.CARD_FX = {
   // OP11-109 パッパグ: 【登場時】自分の「ケイミー」がいれば 2ドロー＋手札2枚を捨てる
   "OP11-109": {"onPlay":[{"op":"cond","check":{"selfChar":{"nameIncludes":"ケイミー"}},"then":[{"op":"draw","n":2},{"op":"discardOwn","n":2}]}]},
   // OP11-110 フカボシ: KOされる場合 代わりに「魚人島」かリーダー「しらほし」1枚をレスト ／【登場時】ライフ上か下1枚を手札に：相手コスト1以下1枚KO
-  "OP11-110": {"static":[{"op":"leaveProtect","targetSelf":true,"onlyKO":true,"pay":"restOwnCards","n":1,"filter":{"or":[{"traitIncludes":"魚人島"},{"type":"LEADER","name":"しらほし"}]}}],"onPlay":[{"op":"lifeCost","pos":"choose","then":[{"op":"ko","side":"opp","filter":{"maxCost":1},"count":1,"optional":true}]}]},
+  "OP11-110": {"static":[{"op":"leaveProtect","targetSelf":true,"onlyKO":true,"pay":"restOwnCards","n":1,"filter":{"or":[{"name":"魚人島"},{"type":"LEADER","name":"しらほし"}]}}],"onPlay":[{"op":"lifeCost","pos":"choose","then":[{"op":"ko","side":"opp","filter":{"maxCost":1},"count":1,"optional":true}]}]},
   // OP11-112 メガロ: 【ブロッカー】 ／【相手のターン中】しらほしリーダーなら このキャラ+4000
   "OP11-112": {"static":[{"op":"condBuff","cond":{"oppTurn":true,"leaderNameIncludes":"しらほし"},"power":4000}]},
   // OP11-114 ゴムゴムの火拳銃: 【メイン】ドン3レスト：お互いライフ合計5以上で相手の元々コスト5以下1枚KO ／【カウンター】リーダー+3000
@@ -1256,7 +1256,7 @@ window.CARD_FX = {
   // OP10-036 ペローナ: 【自分のターン中】【ターン1回】キャラが自分の効果でレストになった時、ドン1アクティブ
   "OP10-036": {"onOwnRest":{"when":"selfTurn","once":"turn","fx":[{"op":"donActivate","n":1}]}},
   // OP10-037 リム: このキャラが相手効果で離れる場合 代わりにODYSSEY1枚をレスト ／【自分のターン終了時】ODYSSEY1枚をアクティブ
-  "OP10-037": {"static":[{"op":"leaveProtect","targetSelf":true,"once":"turn","pay":"restOwnCards","n":1,"filter":{"traitIncludes":"ODYSSEY"}}],"onTurnEnd":[{"op":"activateOwnChar","count":1,"optional":true,"filter":{"restedOnly":true,"traitIncludes":"ODYSSEY"}}]},
+  "OP10-037": {"static":[{"op":"leaveProtect","targetSelf":true,"once":"turn","pay":"restOwnCards","excludeLeader":true,"n":1,"filter":{"traitIncludes":"ODYSSEY"}}],"onTurnEnd":[{"op":"activateOwnChar","count":1,"optional":true,"filter":{"restedOnly":true,"traitIncludes":"ODYSSEY"}}]},
   // OP10-038 ロロノア・ゾロ: 【相手のターン中】レストのキャラ2枚以上で +2000
   "OP10-038": {"static":[{"op":"condBuff","cond":{"oppTurn":true,"selfRestedCharsAtLeast":2},"power":2000}]},
   // OP10-039 ゴムゴムの龍火炎銃巻き星: 【メイン】ODYSSEYリーダーなら デッキ上5枚からODYSSEYキャラ2枚を手札に
@@ -2261,7 +2261,7 @@ window.CARD_FX = {
   // OP05-031 バッファロー: 【アタック時】【ターン1回】レストのキャラ2枚以上ならレストのコスト1キャラ1枚をアクティブ
   "OP05-031": {"onAttack":[{"op":"cond","check":{"selfRestedCharsAtLeast":2},"once":"turn","then":[{"op":"activateOwnChar","count":1,"optional":true,"filter":{"restedOnly":true,"cost":1}}]}]},
   // OP05-032 ピーカ: 【自分のターン終了時】ドン1レスト：このキャラをアクティブ ／【ターン1回】KOされる代わりに「ピーカ」以外のコスト3以上の自キャラをレスト
-  "OP05-032": {"static":[{"op":"leaveProtect","targetSelf":true,"once":"turn","pay":"restOwnCards","n":1,"filter":{"minCost":3,"nameExcludes":"ピーカ"}}],"onTurnEnd":[{"op":"restDonCost","n":1,"then":[{"op":"activateSelf"}]}]},
+  "OP05-032": {"static":[{"op":"leaveProtect","targetSelf":true,"once":"turn","pay":"restOwnCards","excludeLeader":true,"n":1,"filter":{"minCost":3,"nameExcludes":"ピーカ"}}],"onTurnEnd":[{"op":"restDonCost","n":1,"then":[{"op":"activateSelf"}]}]},
   // OP05-033 ベビー5(c1): 【起動メイン】ドン1レスト＋自身レスト：手札からコスト2以下のドンキ1枚を登場
   "OP05-033": {"act":{"label":"ドン1+自身レスト:コスト2以下ドンキ登場","cost":{"restSelf":true},"fx":[{"op":"restDonCost","n":1,"then":[{"op":"playCharFromHand","filter":{"traitIncludes":"ドンキホーテ海賊団","maxCost":2},"count":1,"optional":true}]}]}},
   // OP05-034 ベビー5(c1 alt): 【起動メイン】ドン1レスト＋自身レスト：デッキ上5枚からドンキ1枚を手札に
@@ -3532,7 +3532,7 @@ window.CARD_FX = {
   // EB04-014 光月スキヤキ(c3): 【ブロッカー】 ／【起動メイン】【ターン1回】ワノ国リーダーにレストのドン1付与
   "EB04-014": {"act":{"label":"ワノ国リーダーにレストのドン1","cost":{},"fx":[{"op":"cond","check":{"leaderTraitIncludes":"ワノ国"},"then":[{"op":"donAttach","target":"leader","n":1}]}]}},
   // EB04-015 ジンベエ(c7): 【ブロッカー】 ／【KO時】自分のカード1枚をレスト：魚人/人魚リーダーなら手札からコスト6以下の緑キャラを登場
-  "EB04-015": {"onKO":[{"op":"restOwnAsCost","then":[{"op":"cond","check":{"or":[{"leaderTraitIncludes":"魚人族"},{"leaderTraitIncludes":"人魚族"}]},"then":[{"op":"playCharFromHand","filter":{"color":"緑","maxCost":6},"count":1,"optional":true}]}]}]},
+  "EB04-015": {"onKO":[{"op":"restOwnAsCost","incDon":true,"then":[{"op":"cond","check":{"or":[{"leaderTraitIncludes":"魚人族"},{"leaderTraitIncludes":"人魚族"}]},"then":[{"op":"playCharFromHand","filter":{"color":"緑","maxCost":6},"count":1,"optional":true}]}]}]},
   // EB04-016 トリ(c5): 【起動メイン】ドン1アクティブ ／【アタック時】海王類3枚以上なら相手コスト8以下1枚をレスト
   "EB04-016": {"act":{"label":"ドン1アクティブ","cost":{},"fx":[{"op":"donActivate","n":1},{"op":"setNoDonActivateChar"}]},"onAttack":[{"op":"cond","check":{"selfCharCount":{"filter":{"traitIncludes":"海王類"},"min":3}},"then":[{"op":"restChar","side":"opp","filter":{"maxCost":8},"count":1,"optional":true}]}]},
   // EB04-017 ナゾムズ(c6): 【自分のターン中】ミンク族3枚以上で相手キャラ全コスト-1 ／【登場時】ミンク族リーダーなら手札からコスト5以下のミンク族を登場
@@ -3540,7 +3540,7 @@ window.CARD_FX = {
   // EB04-018 メガロ(c4): 【登場時】このキャラレスト：相手のレストのパワー8000以下1枚KO
   "EB04-018": {"onPlay":[{"op":"restSelfCost","then":[{"op":"ko","side":"opp","filter":{"restedOnly":true,"maxEffPower":8000},"count":1,"optional":true}]}]},
   // EB04-019 エレ爪: 【メイン】自分のカード1枚をレスト：ミンク族リーダーなら相手キャラ1枚コスト-3 ／【カウンター】ミンク族+3000
-  "EB04-019": {"main":{"fx":[{"op":"restOwnAsCost","then":[{"op":"cond","check":{"leaderTraitIncludes":"ミンク族"},"then":[{"op":"addCostBuff","side":"opp","count":1,"amount":-3,"duration":"turn","optional":true}]}]}]},"counter":{"cost":0,"fx":[{"op":"powerMod","side":"self","leader":true,"amount":3000,"battle":true,"count":1,"optional":true,"filter":{"traitIncludes":"ミンク族"}}]}},
+  "EB04-019": {"main":{"fx":[{"op":"restOwnAsCost","incDon":true,"then":[{"op":"cond","check":{"leaderTraitIncludes":"ミンク族"},"then":[{"op":"addCostBuff","side":"opp","count":1,"amount":-3,"duration":"turn","optional":true}]}]}]},"counter":{"cost":0,"fx":[{"op":"powerMod","side":"self","leader":true,"amount":3000,"battle":true,"count":1,"optional":true,"filter":{"traitIncludes":"ミンク族"}}]}},
   // EB04-020 鮫瓦正拳: 【カウンター】魚人族のリーダーかキャラ+3000→魚人族1枚をアクティブ
   "EB04-020": {"counter":{"cost":0,"fx":[{"op":"powerMod","side":"self","leader":true,"amount":3000,"battle":true,"count":1,"optional":true,"filter":{"traitIncludes":"魚人族"}},{"op":"activateOwnChar","count":1,"filter":{"restedOnly":true,"traitIncludes":"魚人族"}}]}},
   // EB04-021 イガラム(c3): 【登場時】ビビリーダーなら2ドロー＋手札1捨て ／【起動メイン】【ターン1回】手札1捨て：リーダーかキャラにレストのドン1付与
@@ -4138,7 +4138,7 @@ window.CARD_FX = {
   //   （Q&A: 手札が無くてもドン1枚レストで発動できる＝支払える方だけなら自動でそちらを払う）
   "OP17-020": {"act":{"label":"手札1捨て or ドン‼1レスト：相手レストをアクティブにしない","cost":{},"fx":[{"op":"cond","check":{"and":[{"selfHandAtLeast":1},{"activeDonAtLeast":1}]},"then":[{"op":"chooseOption","options":[{"label":"手札1枚を捨てる","fx":[{"op":"discardCost","count":1,"then":[{"op":"lock","side":"opp","filter":{"restedOnly":true},"count":1,"optional":true}]}]},{"label":"ドン‼1枚をレストにする","fx":[{"op":"restDonCost","n":1,"then":[{"op":"lock","side":"opp","filter":{"restedOnly":true},"count":1,"optional":true}]}]},{"label":"使わない","fx":[]}]}],"else":[{"op":"cond","check":{"selfHandAtLeast":1},"then":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"lock","side":"opp","filter":{"restedOnly":true},"count":1,"optional":true}]}],"else":[{"op":"restDonCost","n":1,"then":[{"op":"lock","side":"opp","filter":{"restedOnly":true},"count":1,"optional":true}]}]}]}]}},
   // OP17-021 オリ婆: 自分の『赤髪海賊団』を含む特徴のキャラが相手の効果で場を離れる場合、代わりに自分のカード1枚をレストにできる（Q&A: 自身も守れる・同時2枚でも1枚レストで両方残る）
-  "OP17-021": {"static":[{"op":"leaveProtect","pay":"restOwnCards","n":1,"targetFilter":{"traitIncludes":"赤髪海賊団"}}]},
+  "OP17-021": {"static":[{"op":"leaveProtect","pay":"restOwnCards","incDon":true,"n":1,"targetFilter":{"traitIncludes":"赤髪海賊団"}}]},
   // OP17-022 シャンクス(c10):【速攻】(text) ／【登場時】自分のドン!!2枚までアクティブ。その後 相手のキャラすべてをレスト
   "OP17-022": {"onPlay":[{"op":"donActivate","n":2},{"op":"restChar","side":"opp","all":true}]},
   // OP17-023 ナミ: 自分の《東の海》か《麦わらの一味》キャラがKOされる場合、代わりにこのキャラをレストにできる（Q&A: 自身がKOされる場合も可＝allowSelf／同時2枚でも1回で両方残る）
@@ -4168,9 +4168,9 @@ window.CARD_FX = {
   // OP17-036 全員 この場はおれの顔を立てて貰おう:【メイン】ドン!!6枚をレストにできる：相手のキャラ1枚までレスト→相手のレストのコスト6以下のキャラ2枚までKO ／【カウンター】自分の「シャンクス」1枚まで このバトル中+4000
   "OP17-036": {"main":{"don":0,"fx":[{"op":"restDonCost","n":6,"then":[{"op":"restChar","side":"opp","count":1,"optional":true},{"op":"ko","side":"opp","filter":{"maxCost":6,"restedOnly":true},"count":2,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":4000,"filter":{"name":"シャンクス"}}]}},
   // OP17-037 そんなに恐いか？「新時代」が!!!:【メイン】デッキ上5枚から『赤髪海賊団』1枚まで手札 ／【カウンター】自分のカード1枚をレストにできる：リーダーかキャラ1枚まで このバトル中+3000
-  "OP17-037": {"main":{"don":0,"fx":[{"op":"search","look":5,"count":1,"filter":{"traitIncludes":"赤髪海賊団"},"optional":true}]},"counter":{"cost":0,"fx":[{"op":"restOwnAsCost","count":1,"then":[{"op":"counterBuff","amount":3000}]}]}},
+  "OP17-037": {"main":{"don":0,"fx":[{"op":"search","look":5,"count":1,"filter":{"traitIncludes":"赤髪海賊団"},"optional":true}]},"counter":{"cost":0,"fx":[{"op":"restOwnAsCost","incDon":true,"count":1,"then":[{"op":"counterBuff","amount":3000}]}]}},
   // OP17-038 やべェ未来が見えた様だ…:【メイン】自分のカード4枚をレストにできる：相手のキャラ1枚までレスト ／【カウンター】手札1枚を捨てられる：リーダーかキャラ1枚まで このバトル中+3000
-  "OP17-038": {"main":{"don":0,"fx":[{"op":"restOwnAsCost","count":4,"then":[{"op":"restChar","side":"opp","count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"discardCost","count":1,"then":[{"op":"counterBuff","amount":3000}]}]}},
+  "OP17-038": {"main":{"don":0,"fx":[{"op":"restOwnAsCost","incDon":true,"count":4,"then":[{"op":"restChar","side":"opp","count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"discardCost","count":1,"then":[{"op":"counterBuff","amount":3000}]}]}},
 
   /* ---- 青（039-057）ロックス海賊団 ---- */
   // OP17-039 ロックス・Ｄ・ジーベック(L):【アタック時】手札1枚を捨てられる：デッキ上1枚を公開。『ロックス海賊団』を含む特徴なら2枚引く（Q&A: 一致しなければ裏向きでデッキトップに戻る＝revealTopはデッキに残す）
@@ -4390,7 +4390,413 @@ window.CARD_FX = {
   // P-157 モンキー・Ｄ・ルフィ:【登場時】手札1枚を捨てられる：自分のトラッシュからコスト4以下の《エルバフ》キャラ1枚まで登場
   "P-157": {"onPlay":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"reviveFromTrash","maxCost":4,"filter":{"trait":"エルバフ"}}]}]},
   // P-159 モンキー・Ｄ・ルフィ:【KO時】自分のリーダーに付与ドンがある場合、手札からパワー6000以下の《麦わらの一味》キャラ1枚まで登場
-  "P-159": {"onKO":[{"op":"cond","check":{"leaderAttachedDonAtLeast":1},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxPower":6000,"trait":"麦わらの一味"}}]}]}
+  "P-159": {"onKO":[{"op":"cond","check":{"leaderAttachedDonAtLeast":1},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxPower":6000,"trait":"麦わらの一味"}}]}]},
+  /* ===== OP18・EB05・ST37・ST38・P-122〜（2026-12-25 取込） ===== */
+  // OP18-001 カルー: 《動物》と《アラバスタ王国》を両方持つ自分のキャラすべて【速攻】＋1000 ／【ターン1回】《アラバスタ王国》のキャラがKOされた時1ドロー（Q&A1503: 同時に2枚KOでも1枚）
+  "OP18-001": {"static":[{"op":"allyKeyword","kw":"rush","filter":{"type":"CHAR","and":[{"trait":"動物"},{"trait":"アラバスタ王国"}]}},{"op":"allyPower","power":1000,"filter":{"type":"CHAR","and":[{"trait":"動物"},{"trait":"アラバスタ王国"}]}}],"onAllyLeave":{"ko":true,"once":"turn","defer":true,"filter":{"trait":"アラバスタ王国"},"fx":[{"op":"draw","n":1}]}},
+  // OP18-002 イガラム: 【登場時】手札の《アラバスタ王国》1枚を捨てられる：2ドロー
+  "OP18-002": {"onPlay":[{"op":"discardCost","count":1,"optional":true,"filter":{"trait":"アラバスタ王国"},"then":[{"op":"draw","n":2}]}]},
+  // OP18-004 カルー: パワー5000以上で【速攻】・6000以上で【バニッシュ】・7000以上で【ブロック不可】（Q&A1504: 7000以上なら3つとも得る）
+  "OP18-004": {"static":[{"op":"staticKeyword","kw":"rush","cond":{"selfPowerAtLeast":5000}},{"op":"staticKeyword","kw":"banish","cond":{"selfPowerAtLeast":6000}},{"op":"staticKeyword","kw":"unblockable","cond":{"selfPowerAtLeast":7000}}]},
+  // OP18-005 クンフージュゴン: 【自分のターン中】自分の「クンフージュゴン」1枚につき+1000（Q&A1505/1506: 自身も数える・リーダーも数える）
+  "OP18-005": {"static":[{"op":"countBuff","cond":{"selfTurn":true},"of":"selfCharsAndLeader","ofFilter":{"name":"クンフージュゴン"},"per":1,"amount":1000}]},
+  // OP18-006 コーザ: 自分の「ネフェルタリ・ビビ」がいる場合【速攻】＋1000（リーダーのビビも可）
+  "OP18-006": {"condRush":{"selfChar":{"incLeader":true,"name":"ネフェルタリ・ビビ"}},"static":[{"op":"condBuff","cond":{"selfChar":{"incLeader":true,"name":"ネフェルタリ・ビビ"}},"power":1000}]},
+  // OP18-007 スモーカー: リーダーが《海軍》なら【バニッシュ】＋1000
+  "OP18-007": {"static":[{"op":"staticKeyword","kw":"banish","cond":{"leaderTrait":"海軍"}},{"op":"condBuff","cond":{"leaderTrait":"海軍"},"power":1000}]},
+  // OP18-008 チャカ: リーダーが《アラバスタ王国》なら【速攻】 ／【登場時】手札のパワー5000以下のキャラ1枚を捨てられる：2ドロー＋このターン中【バニッシュ】
+  "OP18-008": {"condRush":{"leaderTrait":"アラバスタ王国"},"onPlay":[{"op":"discardCost","count":1,"optional":true,"filter":{"type":"CHAR","maxPower":5000},"then":[{"op":"draw","n":2},{"op":"giveKeyword","target":"self","kw":"banish","duration":"turn"}]}]},
+  // OP18-009 超カルガモ部隊: 【速攻】(text) ／【起動メイン】自身をトラッシュにできる：場のドン!!9枚以上なら手札から「カルー」1枚まで登場
+  "OP18-009": {"act":{"label":"自身をトラッシュ：ドン9枚以上なら手札から「カルー」登場","cost":{},"fx":[{"op":"trashSelfCost","cpuCond":{"and":[{"donAtLeast":9},{"selfHand":{"type":"CHAR","name":"カルー"}}]},"then":[{"op":"cond","check":{"donAtLeast":9},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"name":"カルー"}}]}]}]}},
+  // OP18-010 トニートニー・チョッパー: 【KO時】トラッシュからパワー4000以下のキャラ1枚まで手札
+  "OP18-010": {"onKO":[{"op":"trashToHand","filter":{"type":"CHAR","maxPower":4000},"count":1,"optional":true}]},
+  // OP18-011 ネフェルタリ・ビビ: 《動物》と《アラバスタ王国》を両方持つ自分のキャラすべて+1000 ／【相手のターン中】【ブロッカー】＋6000
+  "OP18-011": {"condBlocker":{"oppTurn":true},"static":[{"op":"allyPower","power":1000,"filter":{"type":"CHAR","and":[{"trait":"動物"},{"trait":"アラバスタ王国"}]}},{"op":"condBuff","cond":{"oppTurn":true},"power":6000}]},
+  // OP18-012 ハサミ: 【アタック時】《動物》と《アラバスタ王国》を両方持つ自分のキャラ1枚まで このターン中+1000
+  "OP18-012": {"onAttack":[{"op":"powerMod","side":"self","amount":1000,"duration":"turn","count":1,"optional":true,"filter":{"and":[{"trait":"動物"},{"trait":"アラバスタ王国"}]}}]},
+  // OP18-013 ペル: リーダーが《アラバスタ王国》なら【速攻】 ／【登場時】手札のパワー5000以下のキャラ1枚を捨てられる：2ドロー＋相手の元々のパワー3000以下のキャラ1枚までトラッシュ
+  "OP18-013": {"condRush":{"leaderTrait":"アラバスタ王国"},"onPlay":[{"op":"discardCost","count":1,"optional":true,"filter":{"type":"CHAR","maxPower":5000},"then":[{"op":"draw","n":2},{"op":"trashChar","side":"opp","filter":{"maxPower":3000},"count":1,"optional":true}]}]},
+  // OP18-014 ポートガス・Ｄ・エース: 【アタック時】自分の《アラバスタ王国》キャラ1枚まで このターン中【速攻】
+  "OP18-014": {"onAttack":[{"op":"giveKeyword","target":"chooseOwn","kw":"rush","duration":"turn","filter":{"trait":"アラバスタ王国"}}]},
+  // OP18-015 マツゲ: 【相手のアタック時】自身をトラッシュにできる：リーダーが《アラバスタ王国》なら相手のリーダーかキャラ1枚まで このターン中-3000（Q&A1508: アタックしていないカードも可）
+  "OP18-015": {"onOppAttack":[{"op":"cond","check":{"leaderTrait":"アラバスタ王国"},"then":[{"op":"trashSelfCost","cpuSkip":true,"then":[{"op":"powerMod","side":"opp","amount":-3000,"duration":"turn","count":1,"optional":true,"includeLeader":true}]}]}]},
+  // OP18-016 モンキー・Ｄ・ルフィ: 【バニッシュ】(text) ／【KO時】手札からパワー6000以下の《アラバスタ王国》キャラ1枚まで登場
+  "OP18-016": {"onKO":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxPower":6000,"trait":"アラバスタ王国"}}]},
+  // OP18-017 ロロノア・ゾロ: 【ターン1回】自分の《アラバスタ王国》キャラが相手の効果で場を離れる場合、代わりに自分のリーダーを このターン中-2000できる（Q&A1509: 自身も可） ／【アタック時】《アラバスタ王国》キャラ1枚まで【速攻】
+  "OP18-017": {"static":[{"op":"leaveProtect","pay":"leaderPowerMinus","amount":2000,"once":"turn","targetFilter":{"type":"CHAR","trait":"アラバスタ王国"}}],"onAttack":[{"op":"giveKeyword","target":"chooseOwn","kw":"rush","duration":"turn","filter":{"trait":"アラバスタ王国"}}]},
+  // OP18-018 行くわよ カルー!!!: 【メイン】自分の《アラバスタ王国》キャラすべて このターン中+1000（Q&A1510: 解決後に登場したキャラは対象外） ／【トリガー】リーダーかキャラ1枚まで+2000
+  "OP18-018": {"main":{"don":0,"fx":[{"op":"powerMod","side":"self","all":true,"filter":{"trait":"アラバスタ王国"},"amount":1000,"duration":"turn"}]},"trigger":[{"op":"powerMod","side":"self","amount":2000,"duration":"turn","count":1,"optional":true,"leader":true}]},
+  // OP18-019 クエ～ッ!!!: 【メイン】元々のパワー7000以上の自分のキャラがいないなら相手キャラ1枚まで-3000（Q&A1511: キャラ0枚でも可） ／【カウンター】リーダー+3000
+  "OP18-019": {"main":{"don":0,"fx":[{"op":"cond","check":{"noSelfChar":{"minPower":7000}},"then":[{"op":"powerMod","side":"opp","amount":-3000,"duration":"turn","count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":3000,"filter":{"type":"LEADER"}}]}},
+  // OP18-020 戦いを!!!やめて下さい!!!: 【カウンター】自分のライフすべてを手札に加えられる：リーダーが「ネフェルタリ・ビビ」なら相手のリーダーとキャラすべて このターン中-5000（Q&A1512: ライフ0では不可）
+  "OP18-020": {"counter":{"cost":0,"fx":[{"op":"cond","check":{"leaderName":"ネフェルタリ・ビビ"},"then":[{"op":"lifeAllToHandCost","cpuSkip":true,"then":[{"op":"powerMod","side":"opp","all":true,"includeLeader":true,"amount":-5000,"duration":"turn"}]}]}]}},
+  // OP18-021 フランキー: 手札のステージすべてがカウンター+3000（Q&A1513） ／【起動メイン】【ターン1回】ドン!!-1：手札からコスト5以下のステージ1枚まで登場
+  "OP18-021": {"static":[{"op":"handCounterBuff","amount":3000,"filter":{"type":"STAGE"}}],"act":{"label":"ドン‼-1：手札からコスト5以下のステージを登場","cost":{},"fx":[{"op":"donMinus","n":1,"cpuCond":{"selfHand":{"type":"STAGE","maxCost":5}},"then":[{"op":"playSpecificFromHand","choose":true,"optional":true,"filter":{"type":"STAGE","maxCost":5}}]}]}},
+  // OP18-022 モンキー・Ｄ・ルフィ: 【ドン!!×3】【アタック時】【ターン1回】このリーダーをアクティブにしてもよい。そうした場合 次の自分のリフレッシュでアクティブにならない（Q&A1514）
+  "OP18-022": {"onAttack":[{"op":"cond","check":{"donX3":true},"then":[{"op":"mayDo","text":"このリーダーをアクティブにしますか？（次の自分のリフレッシュフェイズでアクティブになりません）","yes":"アクティブにする","then":[{"op":"activateSelf"},{"op":"freezeSelf"}]}],"once":"turn"}]},
+  // OP18-023 ガイモン: 【登場時】自分の《東の海》のリーダーかキャラ1枚まで このターン中【バニッシュ】
+  "OP18-023": {"onPlay":[{"op":"giveKeyword","target":"chooseOwnL","kw":"banish","duration":"turn","filter":{"trait":"東の海"}}]},
+  // OP18-024 ココロ: 【ブロッカー】(text) ／【自分のターン終了時】自身をトラッシュにできる：リーダーをアクティブに
+  "OP18-024": {"onTurnEnd":[{"op":"trashSelfCost","cpuSkip":true,"then":[{"op":"activateOwnChar","incLeader":true,"count":0}]}]},
+  // OP18-025 ゴンベ: 【自分のターン終了時】このキャラがレストならリーダーをアクティブに
+  "OP18-025": {"onTurnEnd":[{"op":"cond","check":{"selfRested":true},"then":[{"op":"activateOwnChar","incLeader":true,"count":0}]}]},
+  // OP18-026 サンジ: 自分の《麦わらの一味》キャラが相手の効果で場を離れる場合、代わりにこのキャラをトラッシュにできる（Q&A1515: 自身も可）
+  "OP18-026": {"static":[{"op":"leaveProtect","pay":"trashSelf","allowSelf":true,"targetFilter":{"type":"CHAR","trait":"麦わらの一味"}}]},
+  // OP18-027 ゾロ＆そげキング: 【相手のターン中】ドン!!3枚以上付与のアクティブのリーダー「ルフィ」を元々のパワー7000に ／【登場時】ドン!!2枚までアクティブ＋相手のコスト6以下のキャラ1枚まで 次の相手エンド終了時までレストにできない
+  "OP18-027": {"static":[{"op":"setPowerOppTurn","leaderTarget":true,"power":7000,"cond":{"leaderName":"モンキー・Ｄ・ルフィ","leaderActive":true,"leaderAttachedDonAtLeast":3}}],"onPlay":[{"op":"donActivate","n":2},{"op":"restImmune","side":"opp","count":1,"optional":true,"duration":"untilNextEnd","filter":{"maxCost":6}}]},
+  // OP18-028 チムニー: 【起動メイン】自分の「ゴンベ」1枚とこのキャラをレストにできる：リーダー「ルフィ」をアクティブに
+  "OP18-028": {"act":{"label":"「ゴンベ」と自身をレスト：リーダー「ルフィ」をアクティブ","cost":{},"fx":[{"op":"cond","check":{"leaderName":"モンキー・Ｄ・ルフィ"},"then":[{"op":"payCosts","cpuCond":{"not":{"leaderActive":true}},"costs":[{"kind":"restOwn","n":1,"filter":{"name":"ゴンベ"}},{"kind":"restSelf"}],"then":[{"op":"activateOwnChar","incLeader":true,"count":0}]}]}]}},
+  // OP18-029 トニートニー・チョッパー: 【速攻】(text) ／【アタック時】【ターン1回】リーダーにレストのドン!!3枚まで付与し、このキャラをアクティブに。次の自分のリフレッシュでアクティブにならない（Q&A1516）
+  "OP18-029": {"onAttack":[{"op":"donAttach","target":"leader","n":3,"once":"turn"},{"op":"activateSelf"},{"op":"freezeSelf"}]},
+  // OP18-030 ナミ: 【相手のターン中】このキャラがレストなら-2000
+  "OP18-030": {"static":[{"op":"condBuff","cond":{"oppTurn":true,"selfRested":true},"power":-2000}]},
+  // OP18-031 ニコ・ロビン: 【相手のターン中】自分のキャラが相手の効果で場を離れる場合、代わりにこのキャラをレストにできる（Q&A1517/1518: 自身も可・レスト中は不可） ／【自分のターン終了時】《W7》のカード1枚までとドン!!1枚までアクティブ
+  "OP18-031": {"static":[{"op":"leaveProtect","pay":"restSelf","allowSelf":true,"when":"oppTurn","targetFilter":{"type":"CHAR"}}],"onTurnEnd":[{"op":"activateOwnCard","count":1,"optional":true,"filter":{"trait":"W7"}},{"op":"donActivate","n":1}]},
+  // OP18-032 バギー: 【登場時】/【KO時】相手のレストのパワー8000以下のキャラ1枚まで 次の相手のリフレッシュでアクティブにならない
+  "OP18-032": {"onPlay":[{"op":"lock","side":"opp","restedOnly":true,"filter":{"maxEffPower":8000},"count":1,"optional":true}],"onKO":[{"op":"lock","side":"opp","restedOnly":true,"filter":{"maxEffPower":8000},"count":1,"optional":true}]},
+  // OP18-033 バンバン爺: 【ブロッカー】(text) ／【自分のターン終了時】自身をトラッシュにできる：自分のキャラ1枚までアクティブ
+  "OP18-033": {"onTurnEnd":[{"op":"trashSelfCost","cpuSkip":true,"then":[{"op":"activateOwnChar","count":1,"optional":true}]}]},
+  // OP18-034 フランキー: 【登場時】手札からコスト5以下の《フランキー一家》か《麦わらの一味》のカード1枚まで登場（Q&A1520: ステージも可）。その後 コスト5以上の自分のステージがあれば相手のコスト6以下のキャラ1枚までレスト
+  "OP18-034": {"onPlay":[{"op":"playSpecificFromHand","choose":true,"optional":true,"filter":{"maxCost":5,"typeNot":"EVENT","traits":["フランキー一家","麦わらの一味"]}},{"op":"cond","check":{"selfStage":{"minCost":5}},"then":[{"op":"restChar","side":"opp","filter":{"maxCost":6},"count":1,"optional":true}]}]},
+  // OP18-036 モンキー・Ｄ・ルフィ: 【自分のターン終了時】自身をトラッシュにできる：1ドロー＋リーダーをアクティブに
+  "OP18-036": {"onTurnEnd":[{"op":"trashSelfCost","cpuCond":{"not":{"leaderActive":true}},"then":[{"op":"draw","n":1},{"op":"activateOwnChar","incLeader":true,"count":0}]}]},
+  // OP18-037 ヨコヅナ: 【ブロッカー】(text) ／【KO時】相手のカード1枚までレスト（Q&A1521: キャラ・ステージ・リーダー・ドン!!のどれでも）
+  "OP18-037": {"onKO":[{"op":"restChar","side":"opp","includeLeader":true,"includeStage":true,"orDon":true,"count":1,"optional":true}]},
+  // OP18-038 あの旗 撃ち抜け: 【メイン】デッキ上5枚から「そげキング」か《麦わらの一味》1枚まで手札 ／【トリガー】1ドロー
+  "OP18-038": {"main":{"don":0,"fx":[{"op":"search","look":5,"count":1,"filter":{"or":[{"name":"そげキング"},{"trait":"麦わらの一味"}]},"optional":true}]},"trigger":[{"op":"draw","n":1}]},
+  // OP18-039 ゴムゴムの巨人の斧: 【カウンター】自分の「ルフィ」1枚まで このバトル中+2000。その後 リーダーがアクティブなら1ドロー
+  "OP18-039": {"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":2000,"filter":{"name":"モンキー・Ｄ・ルフィ"}},{"op":"cond","check":{"leaderActive":true},"then":[{"op":"draw","n":1}]}]}},
+  // OP18-040 悪魔風脚 画竜点睛ショット: 【メイン】相手のレストのコスト7以下のキャラ1枚までKO ／【トリガー】相手のコスト7以下のキャラ1枚までレスト
+  "OP18-040": {"main":{"don":0,"fx":[{"op":"ko","side":"opp","filter":{"maxCost":7,"restedOnly":true},"count":1,"optional":true}]},"trigger":[{"op":"restChar","side":"opp","filter":{"maxCost":7},"count":1,"optional":true}]},
+  // OP18-041 ミス・オールサンデー: 自分の元々のパワー3000以上の『B・W』を含む特徴のキャラがKOされた時、1ドロー＋相手は手札1枚を捨てる（Q&A1522〜1524: 相手の手札0でも引く・強制・捨てる札は相手が選ぶ）
+  "OP18-041": {"onAllyLeave":{"ko":true,"defer":true,"filter":{"minPower":3000,"traitIncludes":"B・W"},"fx":[{"op":"draw","n":1},{"op":"oppDiscard","n":1}]}},
+  // OP18-042 ハック: 【KO時】1ドロー ／【起動メイン】【ターン1回】《ドレスローザ》のリーダーかキャラ1枚にレストのドン!!1枚まで付与
+  "OP18-042": {"onKO":[{"op":"draw","n":1}],"act":{"label":"《ドレスローザ》にレストのドン‼1枚付与","cost":{},"fx":[{"op":"donAttach","target":"chooseOwn","n":1,"filter":{"trait":"ドレスローザ"}}]}},
+  // OP18-044 Mr.ビーンズ＆ミス・キャサリーナ: 【ドン!!×1】+1000 ／【登場時】1ドロー1捨て
+  "OP18-044": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}],"onPlay":[{"op":"draw","n":1},{"op":"discardOwn","n":1}]},
+  // OP18-045 Mr.プリンス: 「サンジ」としても扱う(text) ／自分のトラッシュのイベント5枚につき+1000
+  "OP18-045": {"static":[{"op":"countBuff","of":"trash","ofFilter":{"type":"EVENT"},"per":5,"amount":1000}]},
+  // OP18-046 Mr.0＆ミス・オールサンデー: 【登場時】2ドロー＋リーダーとキャラすべてにレストのドン!!2枚ずつまで付与（Q&A1525: 0〜2枚をそれぞれ選べる） ／【相手のアタック時】手札1枚を捨てられる：『B・W』を含む特徴のリーダーを このターン中 元々のパワー7000に
+  "OP18-046": {"onPlay":[{"op":"draw","n":2},{"op":"donAttachEach","incLeader":true,"per":2,"optional":true}],"onOppAttack":[{"op":"cond","check":{"leaderTraitIncludes":"B・W"},"then":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"leaderPowerAtMost":6000},"then":[{"op":"setPower","target":"leader","value":7000,"duration":"turn"}]}]}]},
+  // OP18-047 Mr.1(ダズ・ボーネス): 【登場時】《クロスギルド》か『B・W』を含む特徴の自分のリーダーは このターン中【ブロック不可】
+  "OP18-047": {"onPlay":[{"op":"giveKeyword","target":"allOwnL","kw":"unblockable","duration":"turn","filter":{"type":"LEADER","or":[{"trait":"クロスギルド"},{"traitIncludes":"B・W"}]}}]},
+  // OP18-048 Mr.1＆ミス・ダブルフィンガー: 【速攻】(text) ／【登場時】手札からコスト5以下の『B・W』を含む特徴のキャラ1枚まで登場
+  "OP18-048": {"onPlay":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":5,"traitIncludes":"B・W"}}]},
+  // OP18-049 Mr.2・ボン・クレー(ベンサム): 【登場時】デッキ上5枚から『B・W』を含む特徴1枚まで手札。その後 リーダーかキャラ1枚にレストのドン!!1枚まで付与
+  "OP18-049": {"onPlay":[{"op":"search","look":5,"count":1,"filter":{"traitIncludes":"B・W"},"optional":true},{"op":"donAttach","target":"chooseOwn","n":1}]},
+  // OP18-050 Mr.3＆ミス・ゴールデンウィーク: 【ブロッカー】(text) ／【登場時】リーダーが『B・W』を含む特徴なら相手のコスト7以下のキャラ1枚まで 次の相手エンド終了時までアタックできない
+  "OP18-050": {"onPlay":[{"op":"cond","check":{"leaderTraitIncludes":"B・W"},"then":[{"op":"setAttackBan","side":"opp","filter":{"maxCost":7},"count":1,"optional":true,"duration":"untilNextEnd"}]}]},
+  // OP18-051 Mr.4＆ミス・メリークリスマス: 【ドン!!×1】+1000 ／【登場時】ドン!!5枚をレストにできる：コスト6以下と5以下のキャラ1枚ずつまでデッキの下（Q&A1526: 自分・相手どちらも可）
+  "OP18-051": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}],"onPlay":[{"op":"restDonCost","n":5,"then":[{"op":"deckBottom","side":"any","maxCost":6,"count":1,"optional":true},{"op":"deckBottom","side":"any","maxCost":5,"count":1,"optional":true}]}]},
+  // OP18-052 Mr.5＆ミス・バレンタイン: 【ドン!!×1】+1000 ／【登場時】手札からコスト3以下の『B・W』を含む特徴のキャラ1枚まで登場
+  "OP18-052": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}],"onPlay":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":3,"traitIncludes":"B・W"}}]},
+  // OP18-053 Mr.7＆ミス・ファーザーズデー: 【ドン!!×1】+1000 ／【登場時】デッキ上3枚を並び替えて上か下に置く
+  "OP18-053": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}],"onPlay":[{"op":"scry","n":3}]},
+  // OP18-054 Mr.8＆ミス・マンデー: 【ドン!!×1】+1000 ／【相手のターン中】【ターン1回】自分の『B・W』を含む特徴のキャラが相手の効果で場を離れる場合、代わりに手札1枚を捨てられる（Q&A1527: 自身も可）
+  "OP18-054": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000},{"op":"leaveProtect","pay":"discardFromHand","n":1,"once":"turn","when":"oppTurn","targetFilter":{"type":"CHAR","traitIncludes":"B・W"}}]},
+  // OP18-055 Mr.9＆ミス・ウェンズデー: 【ドン!!×1】+1000 ／【登場時】相手のコスト2以下のキャラ1枚まで手札に戻す
+  "OP18-055": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}],"onPlay":[{"op":"bounce","side":"opp","maxCost":2,"count":1,"optional":true}]},
+  // OP18-056 Mr.13＆ミス・フライデー: 【ドン!!×1】+1000 ／【登場時】このキャラ以外の自分の『B・W』を含む特徴のキャラ1枚をデッキの下に置ける：相手は手札1枚を捨てる（Q&A1528: 別の同名カードは可）
+  "OP18-056": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}],"onPlay":[{"op":"deckBottomOwnCharCost","excludeSelf":true,"cpuSkip":true,"filter":{"traitIncludes":"B・W"},"then":[{"op":"oppDiscard","n":1}]}]},
+  // OP18-057 微塵斬: 【メイン】ドン!!3枚をレストにできる：コスト5以下のキャラ1枚まで持ち主の手札 ／【カウンター】リーダー+3000
+  "OP18-057": {"main":{"don":0,"fx":[{"op":"restDonCost","n":3,"then":[{"op":"bounce","side":"any","maxCost":5,"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":3000,"filter":{"type":"LEADER"}}]}},
+  // OP18-058 お前に国は救えない: 【メイン】/【トリガー】自分のキャラ1枚を手札に戻せる：コスト4以下のキャラ1枚まで持ち主のデッキの下
+  "OP18-058": {"main":{"don":0,"fx":[{"op":"bounceOwnCharCost","cpuCond":{"oppChar":{"maxCost":4}},"then":[{"op":"deckBottom","side":"any","maxCost":4,"count":1,"optional":true}]}]},"trigger":[{"op":"bounceOwnCharCost","cpuCond":{"oppChar":{"maxCost":4}},"then":[{"op":"deckBottom","side":"any","maxCost":4,"count":1,"optional":true}]}]},
+  // OP18-059 武運を祈る: 【メイン】ドン!!1枚をレストにし 手札の『B・W』を含む特徴1枚を捨てられる：2ドロー ／【カウンター】手札1枚を捨てられる：リーダーかキャラ1枚まで このバトル中+3000
+  "OP18-059": {"main":{"don":0,"fx":[{"op":"payCosts","costs":[{"kind":"restDon","n":1},{"kind":"discard","n":1,"filter":{"traitIncludes":"B・W"}}],"then":[{"op":"draw","n":2}]}]},"counter":{"cost":0,"fx":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"counterBuff","amount":3000}]}]}},
+  // OP18-060 軍子宮: 【ターン1回】自分のトラッシュからキャラが登場した時、2ドロー1捨て ／【起動メイン】【ターン1回】手札1枚を捨てられる：元々のパワー8000以上の自分のキャラがいれば ドン!!デッキから1枚までアクティブで追加
+  "OP18-060": {"onReviveFromTrash":{"once":"turn","fx":[{"op":"draw","n":2},{"op":"discardOwn","n":1}]},"act":{"label":"手札1捨て：P8000以上がいればドン‼1枚をアクティブで追加","cost":{},"fx":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"and":[{"selfChar":{"minPower":8000}},{"not":{"donAtLeast":10}}]},"then":[{"op":"cond","check":{"selfChar":{"minPower":8000}},"then":[{"op":"donFromDeck","n":1,"mode":"active"}]}]}]}},
+  // OP18-061 アイスバーグ: 【登場時】デッキ上5枚からステージか《W7》を合計2枚まで手札（Q&A1529: 《W7》でないステージも可）
+  "OP18-061": {"onPlay":[{"op":"search","look":5,"count":2,"filter":{"or":[{"type":"STAGE"},{"trait":"W7"}]},"optional":true}]},
+  // OP18-063 キウイ＆モズ: 【登場時】自分のコスト5以下のステージ1枚をKOできる：ドン!!デッキから1枚までレストで追加
+  "OP18-063": {"onPlay":[{"op":"koOwnStageCost","cpuSkip":true,"filter":{"maxCost":5},"then":[{"op":"donFromDeck","n":1,"mode":"rest"}]}]},
+  // OP18-064 キリンガム聖: 【自分のターン中】【登場時】ドン!!-1：相手の元々のパワー7000以下と5000以下のキャラ1枚ずつまで 次の相手エンド終了時までアタックできない ／【KO時】ドン!!-1：このキャラをトラッシュから登場
+  "OP18-064": {"onPlay":[{"op":"cond","check":{"selfTurn":true},"then":[{"op":"donMinus","n":1,"optional":true,"cpuCond":{"oppChar":{"maxPower":7000}},"then":[{"op":"setAttackBan","side":"opp","filter":{"maxPower":7000},"count":1,"optional":true,"duration":"untilNextEnd"},{"op":"setAttackBan","side":"opp","filter":{"maxPower":5000},"count":1,"optional":true,"duration":"untilNextEnd"}]}]}],"onKO":[{"op":"donMinus","n":1,"optional":true,"then":[{"op":"reviveSelf"}]}]},
+  // OP18-065 軍子宮: 【ブロッカー】(text) ／【登場時】ドン!!-1：トラッシュからパワー6000以下の《天竜人》キャラ1枚まで登場
+  "OP18-065": {"onPlay":[{"op":"donMinus","n":1,"optional":true,"cpuCond":{"trashHas":{"type":"CHAR","maxPower":6000,"trait":"天竜人"}},"then":[{"op":"reviveFromTrash","optional":true,"filter":{"maxPower":6000,"trait":"天竜人"}}]}]},
+  // OP18-066 ザンバイ: 【起動メイン】自分のコスト5以下のステージ1枚をKOできる：このターン中【速攻】
+  "OP18-066": {"act":{"label":"自分のステージをKO：【速攻】","cost":{},"fx":[{"op":"koOwnStageCost","cpuSkip":true,"filter":{"maxCost":5},"then":[{"op":"giveKeyword","target":"self","kw":"rush","duration":"turn"}]}]}},
+  // OP18-067 シャーロット・スムージー: 【登場時】手札の《ビッグ・マム海賊団》1枚を捨てられる：2ドロー
+  "OP18-067": {"onPlay":[{"op":"discardCost","count":1,"optional":true,"filter":{"trait":"ビッグ・マム海賊団"},"then":[{"op":"draw","n":2}]}]},
+  // OP18-068 セニョール・ピンク: 【ターン1回】このキャラがKOされる場合、代わりにドン!!-1できる ／【登場時】ドン!!-1：相手のコスト7以下のキャラ1枚まで 次の相手エンド終了時までレストにできない
+  "OP18-068": {"static":[{"op":"leaveProtect","pay":"donMinus","n":1,"once":"turn","targetSelf":true,"onlyKO":true,"includeBattle":true}],"onPlay":[{"op":"donMinus","n":1,"optional":true,"cpuCond":{"oppChar":{"maxCost":7}},"then":[{"op":"restImmune","side":"opp","count":1,"optional":true,"duration":"untilNextEnd","filter":{"maxCost":7}}]}]},
+  // OP18-069 ソドム＆ゴモラ: 自分の《フランキー一家》キャラがKOされる場合、代わりにドン!!-1し このキャラをレストにできる
+  "OP18-069": {"static":[{"op":"leaveProtect","pay":"donMinus","n":1,"restSelf":true,"onlyKO":true,"includeBattle":true,"targetFilter":{"type":"CHAR","trait":"フランキー一家"}}]},
+  // OP18-070 トム: 【登場時】ドン!!-1と手札1枚捨て：トラッシュからステージ2枚まで手札
+  "OP18-070": {"onPlay":[{"op":"payCosts","cpuCond":{"trashHas":{"type":"STAGE"}},"costs":[{"kind":"donMinus","n":1},{"kind":"discard","n":1}],"then":[{"op":"trashToHand","filter":{"type":"STAGE"},"count":2,"optional":true}]}]},
+  // OP18-071 トレーボル: 【ターン1回】自分の《ドンキホーテ海賊団》キャラが相手の効果で場を離れる場合、代わりにドン!!-1できる（Q&A1530: 自身も可） ／【相手のターン中】リーダーが「シュガー」なら【ブロッカー】＋2000
+  "OP18-071": {"condBlocker":{"oppTurn":true,"leaderName":"シュガー"},"static":[{"op":"leaveProtect","pay":"donMinus","n":1,"once":"turn","targetFilter":{"type":"CHAR","trait":"ドンキホーテ海賊団"}},{"op":"condBuff","cond":{"oppTurn":true,"leaderName":"シュガー"},"power":2000}]},
+  // OP18-072 フランキー一家: 【ブロッカー】(text) ／【起動メイン】【ターン1回】自分のコスト5以下のステージ1枚をKOできる：このキャラが登場したターンなら相手キャラ1枚まで このターン中-3000
+  "OP18-072": {"act":{"label":"自分のステージをKO：登場したターンなら相手-3000","cost":{},"fx":[{"op":"koOwnStageCost","cpuCond":{"selfSummonedThisTurn":true,"oppChar":{}},"filter":{"maxCost":5},"then":[{"op":"cond","check":{"selfSummonedThisTurn":true},"then":[{"op":"powerMod","side":"opp","amount":-3000,"duration":"turn","count":1,"optional":true}]}]}]}},
+  // OP18-074 おれの造ったその船に乗ってってくれねェか!!!?: 【カウンター】コスト5以上の自分のステージがあれば リーダーかキャラ1枚まで このバトル中+4000 ／【トリガー】ドン!!-1：トラッシュからステージ2枚まで手札
+  "OP18-074": {"counter":{"cost":0,"fx":[{"op":"cond","check":{"selfStage":{"minCost":5}},"then":[{"op":"counterBuff","amount":4000}]}]},"trigger":[{"op":"donMinus","n":1,"optional":true,"cpuCond":{"trashHas":{"type":"STAGE"}},"then":[{"op":"trashToHand","filter":{"type":"STAGE"},"count":2,"optional":true}]}]},
+  // OP18-075 サウザンド・サニー号: 【登場時】1ドロー＋ドン!!デッキから1枚までレストで追加 ／【起動メイン】ドン!!-2と自身レスト：パワー7000以下の《麦わらの一味》キャラ1枚までアクティブ
+  "OP18-075": {"onPlay":[{"op":"draw","n":1},{"op":"donFromDeck","n":1,"mode":"rest","optional":true}],"act":{"label":"ドン‼-2・レスト：P7000以下の《麦わらの一味》をアクティブ","cost":{},"fx":[{"op":"payCosts","cpuCond":{"selfChar":{"trait":"麦わらの一味","maxEffPower":7000,"minPower":5000,"restedOnly":true}},"costs":[{"kind":"donMinus","n":2},{"kind":"restSelf"}],"then":[{"op":"activateOwnChar","count":1,"optional":true,"filter":{"trait":"麦わらの一味","maxEffPower":7000}}]}]}},
+  // OP18-076 シャークサブマージ3号: 【登場時】1ドロー＋ドン!!1枚レストで追加 ／【相手のアタック時】自身をレストにできる：自分のキャラ2枚までとパワー5000以下のリーダーを このターン中+1000（Q&A1531: 今のパワーで判定）
+  "OP18-076": {"onPlay":[{"op":"draw","n":1},{"op":"donFromDeck","n":1,"mode":"rest","optional":true}],"onOppAttack":[{"op":"restSelfCost","then":[{"op":"powerMod","side":"self","amount":1000,"duration":"turn","count":2,"optional":true,"filter":{"type":"CHAR"}},{"op":"cond","check":{"leaderPowerAtMost":5000},"then":[{"op":"leaderBuff","amount":1000,"duration":"turn"}]}]}]},
+  // OP18-077 シロモクバ1号: 【登場時】1ドロー＋ドン!!1枚レストで追加 ／【起動メイン】自身をレストにできる：《麦わらの一味》キャラ1枚まで このターン中【速攻：キャラ】
+  "OP18-077": {"onPlay":[{"op":"draw","n":1},{"op":"donFromDeck","n":1,"mode":"rest","optional":true}],"act":{"label":"レスト：《麦わらの一味》に【速攻：キャラ】","cost":{"restSelf":true},"fx":[{"op":"giveKeyword","target":"chooseOwn","kw":"rushChar","duration":"turn","filter":{"trait":"麦わらの一味"}}]}},
+  // OP18-078 ミニメリー2号: 【登場時】1ドロー＋ドン!!1枚レストで追加 ／【起動メイン】自身をレストにできる：リーダーとキャラ合計4枚までにレストのドン!!1枚ずつまで付与（Q&A1532: 5枚は不可）
+  "OP18-078": {"onPlay":[{"op":"draw","n":1},{"op":"donFromDeck","n":1,"mode":"rest","optional":true}],"act":{"label":"レスト：合計4枚までにレストのドン‼1枚ずつ付与","cost":{"restSelf":true},"fx":[{"op":"donAttachEach","incLeader":true,"per":1,"maxTargets":4,"optional":true}]}},
+  // OP18-079 スパンダム: 【起動メイン】ドン!!2枚とこのリーダーをレストにし 手札の『CP』を含む特徴1枚を捨てられる：デッキ上1枚までライフの上
+  "OP18-079": {"act":{"label":"ドン‼2・リーダーをレスト・『CP』1枚捨て：ライフ+1","cost":{},"fx":[{"op":"payCosts","cpuCond":{"lifeAtMost":2},"costs":[{"kind":"restDon","n":2},{"kind":"restSelf"},{"kind":"discard","n":1,"filter":{"traitIncludes":"CP"}}],"then":[{"op":"lifeAddFromDeck","n":1,"optional":true}]}]}},
+  // OP18-080 ヴァン・オーガー: 【自分のターン中】【ターン1回】リーダー「マーシャル・Ｄ・ティーチ」の効果で自分の手札が捨てられた時、他の「ヴァン・オーガー」がいなければ1ドロー ／【KO時】1ドロー
+  "OP18-080": {"onSelfHandDiscarded":{"srcLeaderName":"マーシャル・Ｄ・ティーチ","when":"selfTurn","once":"turn","cond":{"not":{"selfCharOther":{"name":"ヴァン・オーガー"}}},"fx":[{"op":"draw","n":1}]},"onKO":[{"op":"draw","n":1}]},
+  // OP18-081 オーズ: 自分のキャラの「ゲッコー・モリア」がいる場合【ダブルアタック】【ブロッカー】 ／【トリガー】トラッシュからコスト4以下の《スリラーバーク海賊団》キャラ1枚までレストで登場
+  "OP18-081": {"condBlocker":{"selfChar":{"name":"ゲッコー・モリア"}},"static":[{"op":"staticKeyword","kw":"doubleAttack","cond":{"selfChar":{"name":"ゲッコー・モリア"}}}],"trigger":[{"op":"reviveFromTrash","optional":true,"maxCost":4,"filter":{"trait":"スリラーバーク海賊団"},"rested":true}]},
+  // OP18-082 カタリーナ・デボン: 【アタック時】このキャラの元々のパワーを このターン中 相手のリーダーと同じパワーに ／【KO時】手札1枚を捨てられる：リーダーが《黒ひげ海賊団》ならトラッシュからレストで登場
+  "OP18-082": {"onAttack":[{"op":"setPower","target":"self","valueFrom":"oppLeaderPower","duration":"turn"}],"onKO":[{"op":"cond","check":{"leaderTrait":"黒ひげ海賊団"},"then":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"reviveSelfRested"}]}]}]},
+  // OP18-083 キリンガム聖: 【自分のターン中】【登場時】トラッシュから「MMA」1枚まで登場 ／【KO時】手札2枚を捨てられる：トラッシュから登場
+  "OP18-083": {"onPlay":[{"op":"cond","check":{"selfTurn":true},"then":[{"op":"reviveFromTrash","optional":true,"filter":{"name":"MMA"}}]}],"onKO":[{"op":"discardCost","count":2,"optional":true,"cpuCond":{"selfHandAtLeast":4},"then":[{"op":"reviveSelf"}]}]},
+  // OP18-084 軍子宮: 【登場時】デッキ上4枚から《神の騎士団》1枚まで手札・残りはトラッシュ ／【起動メイン】ドン!!4枚をレストにできる：トラッシュからコスト6以下の《神の騎士団》キャラ1枚まで登場
+  "OP18-084": {"onPlay":[{"op":"search","look":4,"count":1,"filter":{"trait":"神の騎士団"},"optional":true,"rest":"trash"}],"act":{"label":"ドン‼4枚レスト：トラッシュから《神の騎士団》登場","cost":{},"fx":[{"op":"restDonCost","n":4,"cpuCond":{"trashHas":{"type":"CHAR","maxCost":6,"trait":"神の騎士団"}},"then":[{"op":"reviveFromTrash","optional":true,"maxCost":6,"filter":{"trait":"神の騎士団"}}]}]}},
+  // OP18-085 ケルベロス: 【起動メイン】このキャラを手札に戻せる：自分のキャラの「シャムロック聖」1枚まで このターン中【速攻】か【バニッシュ】か【ブロック不可】
+  "OP18-085": {"act":{"label":"手札に戻す：「シャムロック聖」に【速攻】か【バニッシュ】か【ブロック不可】","cost":{},"fx":[{"op":"bounceSelfCost","cpuCond":{"selfChar":{"name":"シャムロック聖"}},"then":[{"op":"chooseOption","cpuPick":2,"options":[{"label":"【速攻】","fx":[{"op":"giveKeyword","target":"chooseOwn","kw":"rush","duration":"turn","filter":{"name":"シャムロック聖"}}]},{"label":"【バニッシュ】","fx":[{"op":"giveKeyword","target":"chooseOwn","kw":"banish","duration":"turn","filter":{"name":"シャムロック聖"}}]},{"label":"【ブロック不可】","fx":[{"op":"giveKeyword","target":"chooseOwn","kw":"unblockable","duration":"turn","filter":{"name":"シャムロック聖"}}]}]}]}]}},
+  // OP18-086 ゴールドバーグ: コスト+12 ／【KO時】相手のコスト4以下のキャラ1枚までKO
+  "OP18-086": {"static":[{"op":"staticCost","amount":12}],"onKO":[{"op":"ko","side":"opp","filter":{"maxCost":4},"count":1,"optional":true}]},
+  // OP18-087 スタンセン: コスト+12 ／自分のキャラがコスト12以上のキャラのみなら+2000
+  "OP18-087": {"static":[{"op":"staticCost","amount":12},{"op":"condBuff","cond":{"allSelfChar":{"minCost":12}},"power":2000}]},
+  // OP18-088 ソマーズ聖: 【自分のターン中】【登場時】場のドン!!6枚以上なら相手の元々のコスト4以下のキャラ1枚までKO ／【KO時】手札2枚を捨てられる：トラッシュから登場
+  "OP18-088": {"onPlay":[{"op":"cond","check":{"selfTurn":true,"donAtLeast":6},"then":[{"op":"ko","side":"opp","filter":{"maxBaseCost":4},"count":1,"optional":true}]}],"onKO":[{"op":"discardCost","count":2,"optional":true,"cpuCond":{"selfHandAtLeast":4},"then":[{"op":"reviveSelf"}]}]},
+  // OP18-089 ドリー: コスト+12 ／【登場時】手札1枚を捨てられる：相手は手札1枚を捨てる（Q&A1533: 相手が選ぶ）
+  "OP18-089": {"static":[{"op":"staticCost","amount":12}],"onPlay":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"oppHandAtLeast":1},"then":[{"op":"oppDiscard","n":1}]}]},
+  // OP18-091 ブロギー: コスト+12 ／【アタック時】手札1枚を捨てられる：トラッシュからコスト2以下のキャラ1枚まで手札
+  "OP18-091": {"static":[{"op":"staticCost","amount":12}],"onAttack":[{"op":"discardCost","count":1,"optional":true,"cpuSkip":true,"then":[{"op":"trashToHand","filter":{"type":"CHAR","maxCost":2},"count":1,"optional":true}]}]},
+  // OP18-092 ロロノア・ゾロ: コスト12以上のキャラがいる場合+3000（両者の場） ／トラッシュ10枚以上なら【速攻】
+  "OP18-092": {"condRush":{"trashAtLeast":10},"static":[{"op":"condBuff","cond":{"or":[{"selfChar":{"minCost":12}},{"oppChar":{"minCost":12}}]},"power":3000}]},
+  // OP18-094 ししし!!冒険の匂いがプンプンする!!: 【メイン】デッキ上5枚から《エルバフ》1枚まで手札 ／【トリガー】1ドロー
+  "OP18-094": {"main":{"don":0,"fx":[{"op":"search","look":5,"count":1,"filter":{"trait":"エルバフ"},"optional":true}]},"trigger":[{"op":"draw","n":1}]},
+  // OP18-095 遅刻だ遅刻ゥ～!!: 【メイン】/【トリガー】リーダーが《天竜人》ならデッキ上5枚から「MMA」か《神の騎士団》1枚まで手札
+  "OP18-095": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderTrait":"天竜人"},"then":[{"op":"search","look":5,"count":1,"filter":{"or":[{"name":"MMA"},{"trait":"神の騎士団"}]},"optional":true}]}]},"trigger":[{"op":"cond","check":{"leaderTrait":"天竜人"},"then":[{"op":"search","look":5,"count":1,"filter":{"or":[{"name":"MMA"},{"trait":"神の騎士団"}]},"optional":true}]}]},
+  // OP18-096 呼ぶぞ: 【メイン】ドン!!3枚をレストにできる：トラッシュからコスト6以下の《神の騎士団》キャラ1枚まで登場 ／【カウンター】トラッシュ10枚以上ならリーダーかキャラ1枚まで このバトル中+4000
+  "OP18-096": {"main":{"don":0,"fx":[{"op":"restDonCost","n":3,"cpuCond":{"trashHas":{"type":"CHAR","maxCost":6,"trait":"神の騎士団"}},"then":[{"op":"reviveFromTrash","optional":true,"maxCost":6,"filter":{"trait":"神の騎士団"}}]}]},"counter":{"cost":0,"fx":[{"op":"cond","check":{"trashAtLeast":10},"then":[{"op":"counterBuff","amount":4000}]}]}},
+  // OP18-097 五芒星: リーダーが《天竜人》なら 手札から登場させるコスト2以上の《神の騎士団》か《五老星》キャラの支払うコスト-1 ／【登場時】1ドロー＋デッキ上2枚をトラッシュ
+  "OP18-097": {"static":[{"op":"playCostReduce","cond":{"leaderTrait":"天竜人"},"minCost":2,"amount":1,"filter":{"type":"CHAR","traits":["神の騎士団","五老星"]}}],"onPlay":[{"op":"draw","n":1},{"op":"deckToTrash","n":2}]},
+  // OP18-098 オニグモ: 【ブロック不可】
+  "OP18-098": {"static":[{"op":"unblockableAttack"}]},
+  // OP18-099 カク: 【登場時】手札の『CP』を含む特徴のカード1枚までを ライフの上か下に表向きで加える ／【トリガー】リーダーが『CP』を含む特徴なら1ドロー＋コスト8以下のキャラ1枚までデッキの下（Q&A1534）
+  "OP18-099": {"onPlay":[{"op":"handCharToLife","anyType":true,"faceUp":true,"pos":"choose","optional":true,"filter":{"traitIncludes":"CP"}}],"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"draw","n":1},{"op":"deckBottom","side":"any","maxCost":8,"count":1,"optional":true}]}]},
+  // OP18-100 カリファ: 【登場時】1ドロー＋手札の『CP』を含む特徴のカード1枚までを ライフの上か下に表向きで ／【トリガー】リーダーが『CP』を含む特徴なら1ドロー＋相手のリーダーかキャラ1枚までレスト（Q&A1535）
+  "OP18-100": {"onPlay":[{"op":"draw","n":1},{"op":"handCharToLife","anyType":true,"faceUp":true,"pos":"choose","optional":true,"filter":{"traitIncludes":"CP"}}],"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"draw","n":1},{"op":"restChar","side":"opp","includeLeader":true,"count":1,"optional":true}]}]},
+  // OP18-101 クマドリ: 【KO時】手札の『CP』を含む特徴のカード1枚までを ライフの上か下に表向きで ／【トリガー】リーダーが『CP』を含む特徴なら相手のコスト6以下のキャラ1枚までKOかレスト
+  "OP18-101": {"onKO":[{"op":"handCharToLife","anyType":true,"faceUp":true,"pos":"choose","optional":true,"filter":{"traitIncludes":"CP"}}],"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"koOrRestChar","side":"opp","filter":{"maxCost":6},"optional":true}]}]},
+  // OP18-103 ジャブラ: 【KO時】デッキ上1枚までライフの上。その後 相手のライフ上1枚までトラッシュ ／【トリガー】リーダーが『CP』を含む特徴なら1ドロー＋コスト8以下のキャラ1枚までデッキの下（Q&A1536）
+  "OP18-103": {"onKO":[{"op":"lifeAddFromDeck","n":1,"optional":true},{"op":"lifeTrash","side":"opp","n":1,"optional":true}],"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"draw","n":1},{"op":"deckBottom","side":"any","maxCost":8,"count":1,"optional":true}]}]},
+  // OP18-105 スパンダム: 【トリガー】リーダーが『CP』を含む特徴なら 手札の「スパンダム」以外の『CP』を含む特徴1枚までを公開し、その【トリガー】を発動（Q&A1537: 公開したカードは手札に戻る）
+  "OP18-105": {"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"revealHandTrigger","optional":true,"filter":{"traitIncludes":"CP","not":{"name":"スパンダム"}}}]}]},
+  // OP18-107 ネロ: 【ブロッカー】(text) ／【トリガー】リーダーが『CP』を含む特徴ならコスト5以下のキャラ1枚までデッキの下
+  "OP18-107": {"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"deckBottom","side":"any","maxCost":5,"count":1,"optional":true}]}]},
+  // OP18-108 ファンクフリード: 【登場時】手札の『CP』を含む特徴1枚を捨てられる：2ドロー ／【起動メイン】自身をレストにできる：自分の「スパンダム」1枚まで このターン中+1000
+  "OP18-108": {"onPlay":[{"op":"discardCost","count":1,"optional":true,"filter":{"traitIncludes":"CP"},"then":[{"op":"draw","n":2}]}],"act":{"label":"レスト：「スパンダム」+1000","cost":{"restSelf":true},"fx":[{"op":"powerMod","side":"self","amount":1000,"duration":"turn","count":1,"optional":true,"leader":true,"filter":{"name":"スパンダム"}}]}},
+  // OP18-109 フクロウ: 【ブロッカー】(text) ／【トリガー】リーダーが『CP』を含む特徴なら相手のコスト6以下のキャラ1枚までKOかレスト
+  "OP18-109": {"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"koOrRestChar","side":"opp","filter":{"maxCost":6},"optional":true}]}]},
+  // OP18-110 ブルーノ: 【登場時】デッキ上4枚から「ブルーノ」以外の『CP』を含む特徴1枚まで手札 ／【トリガー】1ドロー＋相手のコスト2以下のキャラ1枚までKO
+  "OP18-110": {"onPlay":[{"op":"search","look":4,"count":1,"filter":{"traitIncludes":"CP"},"optional":true,"exclude":"ブルーノ"}],"trigger":[{"op":"draw","n":1},{"op":"ko","side":"opp","filter":{"maxCost":2},"count":1,"optional":true}]},
+  // OP18-113 ロブ・ルッチ: 【登場時】/【KO時】相手のライフ上1枚までトラッシュ ／【トリガー】リーダーが『CP』を含む特徴なら1ドロー＋コスト8以下のキャラ1枚までデッキの下（Q&A1538）
+  "OP18-113": {"onPlay":[{"op":"lifeTrash","side":"opp","n":1,"optional":true}],"onKO":[{"op":"lifeTrash","side":"opp","n":1,"optional":true}],"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"draw","n":1},{"op":"deckBottom","side":"any","maxCost":8,"count":1,"optional":true}]}]},
+  // OP18-114 ワンゼ: 【登場時】自分のライフすべてを見て好きな順番で置く ／【トリガー】リーダーが『CP』を含む特徴ならコスト5以下のキャラ1枚までデッキの下
+  "OP18-114": {"onPlay":[{"op":"reorderLife"}],"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"deckBottom","side":"any","maxCost":5,"count":1,"optional":true}]}]},
+  // OP18-115 十指銃: 【メイン】相手のコスト5以下のキャラ1枚までKO ／【トリガー】リーダーが『CP』を含む特徴なら1ドロー＋コスト7以下のキャラ1枚までデッキの下
+  "OP18-115": {"main":{"don":0,"fx":[{"op":"ko","side":"opp","filter":{"maxCost":5},"count":1,"optional":true}]},"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"draw","n":1},{"op":"deckBottom","side":"any","maxCost":7,"count":1,"optional":true}]}]},
+  // OP18-116 鉄塊 空木: 【カウンター】手札1枚を捨てられる：リーダーかキャラ1枚まで このバトル中+3000 ／【トリガー】リーダーが『CP』を含む特徴なら相手のキャラ1枚までレスト
+  "OP18-116": {"counter":{"cost":0,"fx":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"counterBuff","amount":3000}]}]},"trigger":[{"op":"cond","check":{"leaderTraitIncludes":"CP"},"then":[{"op":"restChar","side":"opp","filter":{},"count":1,"optional":true}]}]},
+  // OP18-117 バスターコール: 【メイン】自分のライフすべてをトラッシュに置ける：リーダーが「スパンダム」なら キャラすべてをトラッシュに置き、デッキかトラッシュからカード名の異なる《中将》キャラ合計5枚まで登場。その後シャッフル（Q&A1539: ライフ0では何も起こらない）
+  "OP18-117": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderName":"スパンダム"},"then":[{"op":"lifeTrashAllCost","cpuSkip":true,"then":[{"op":"trashAllAndDeploy","count":5,"optional":true,"filter":{"trait":"中将"}}]}]}]}},
+  // OP18-118 モンキー・Ｄ・ルフィ: 【登場時】ドン!!3枚までアクティブ＋相手のキャラ1枚まで 次の相手エンド終了時までレストにできない ／【自分のターン終了時】《W7》のカード1枚までアクティブ
+  "OP18-118": {"onPlay":[{"op":"donActivate","n":3},{"op":"restImmune","side":"opp","count":1,"optional":true,"duration":"untilNextEnd"}],"onTurnEnd":[{"op":"activateOwnCard","count":1,"optional":true,"filter":{"trait":"W7"}}]},
+  // OP18-119 シャムロック聖: 【KO時】手札1枚を捨てられる：トラッシュから登場 ／【起動メイン】【ターン1回】このキャラが登場したターンなら トラッシュからコスト6以下の《神の騎士団》キャラ1枚まで登場（Q&A1540: 登場し直したら同じターンでも使える）
+  "OP18-119": {"onKO":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"reviveSelf"}]}],"act":{"label":"登場したターン：トラッシュから《神の騎士団》登場","cost":{},"fx":[{"op":"cond","check":{"selfSummonedThisTurn":true},"then":[{"op":"reviveFromTrash","optional":true,"maxCost":6,"filter":{"trait":"神の騎士団"}}]}]}},
+  // EB05-001 ジュエリー・ボニー: 【登場時】リーダーが《超新星》なら2ドロー＋手札からパワー2000以下のキャラ2枚まで登場 ／【起動メイン】【ターン1回】相手のパワー6000以上のリーダーかキャラ1枚まで 次の相手エンド終了時まで-1000
+  "EB05-001": {"onPlay":[{"op":"cond","check":{"leaderTrait":"超新星"},"then":[{"op":"draw","n":2},{"op":"playCharFromHand","count":2,"optional":true,"filter":{"maxPower":2000}}]}],"act":{"label":"相手のP6000以上のリーダー/キャラを-1000","cost":{},"fx":[{"op":"powerMod","side":"opp","amount":-1000,"duration":"untilNextEnd","count":1,"optional":true,"includeLeader":true,"leaderFilter":true,"filter":{"minEffPower":6000}}]}},
+  // EB05-002 ドール: 【登場時】デッキ上5枚からコスト2以上の《海軍》2枚まで手札・残りデッキ下。その後1捨て
+  "EB05-002": {"onPlay":[{"op":"search","look":5,"count":2,"filter":{"trait":"海軍","minCost":2},"optional":true},{"op":"discardOwn","n":1}]},
+  // EB05-004 ベビー５: 【登場時】手札のイベント2枚を公開できる：2ドロー ／【KO時】手札からパワー6000以下のキャラ1枚までレストで登場
+  "EB05-004": {"onPlay":[{"op":"revealCost","count":2,"filter":{"type":"EVENT"},"then":[{"op":"draw","n":2}]}],"onKO":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxPower":6000},"rested":true}]},
+  // EB05-005 ベロ・ベティ: 【登場時】自分の《革命軍》と【トリガー】を両方持つキャラ3枚まで このターン中+2000 ／【起動メイン】自身をトラッシュにできる：相手キャラ1枚まで-2000
+  "EB05-005": {"onPlay":[{"op":"powerMod","side":"self","amount":2000,"duration":"turn","count":3,"optional":true,"filter":{"trait":"革命軍","hasTrigger":true}}],"act":{"label":"自身をトラッシュ：相手キャラ-2000","cost":{},"fx":[{"op":"trashSelfCost","cpuSkip":true,"then":[{"op":"powerMod","side":"opp","amount":-2000,"duration":"turn","count":1,"optional":true}]}]}},
+  // EB05-006 ミス・バッキンガム・ステューシー: 【起動メイン】【ターン1回】ライフ上1枚を手札に加えられる：キャラ1枚まで+3000 か キャラ1枚まで-4000（Q&A1475: 自分・相手どちらも可／1476: 手札に加えたカードを見てから選ぶ）
+  "EB05-006": {"act":{"label":"ライフ1枚を手札：キャラ+3000 か キャラ-4000","cost":{},"fx":[{"op":"lifeCost","action":"toHand","cpuCond":{"lifeAtLeast":4,"oppChar":{}},"then":[{"op":"chooseOption","cpuPick":1,"options":[{"label":"キャラ1枚まで パワー+3000","fx":[{"op":"powerMod","side":"any","amount":3000,"duration":"turn","count":1,"optional":true}]},{"label":"キャラ1枚まで パワー-4000","fx":[{"op":"powerMod","side":"any","amount":-4000,"duration":"turn","count":1,"optional":true}]}]}]}]}},
+  // EB05-007 モネ: 【登場時】手札のイベントか《パンクハザード》合計3枚を公開できる：1ドロー ／【自分のターン終了時】このキャラは次の相手エンド終了時まで+5000
+  "EB05-007": {"onPlay":[{"op":"revealCost","count":3,"filter":{"or":[{"type":"EVENT"},{"trait":"パンクハザード"}]},"then":[{"op":"draw","n":1}]}],"onTurnEnd":[{"op":"powerMod","side":"self","target":"self","amount":5000,"duration":"untilNextEnd"}]},
+  // EB05-008 ルフィ…今の内じゃ: 【メイン】リーダーにアクティブのドン!!1枚を付与し 手札の赤のイベント2枚を公開できる：相手のレストのキャラ1枚まで-7000 ／【カウンター】自分のコスト5以上のキャラがいないならリーダーかキャラ1枚まで このバトル中+4000（Q&A1477: キャラ0枚でも可）
+  "EB05-008": {"main":{"don":0,"fx":[{"op":"payCosts","costs":[{"kind":"attachDonToLeader","n":1},{"kind":"reveal","n":2,"filter":{"type":"EVENT","color":"赤"}}],"then":[{"op":"powerMod","side":"opp","amount":-7000,"duration":"turn","count":1,"optional":true,"filter":{"restedOnly":true}}]}]},"counter":{"cost":0,"fx":[{"op":"cond","check":{"noSelfChar":{"minCost":5}},"then":[{"op":"counterBuff","amount":4000}]}]}},
+  // EB05-009 私と一緒に死んで!!!: 【メイン】自分の元々のパワー4000以下のキャラすべて 次の相手エンド終了時まで+1000 ／【カウンター】リーダー+3000
+  "EB05-009": {"main":{"don":0,"fx":[{"op":"powerMod","side":"self","all":true,"filter":{"maxPower":4000},"amount":1000,"duration":"untilNextEnd"}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":3000,"filter":{"type":"LEADER"}}]}},
+  // EB05-010 ニコ・ロビン: 【ターン1回】自分の属性(知)で【ブロッカー】を持たないキャラがKOされた時、デッキ上1枚までライフの上（Q&A1478/1541/1542: KOされた時点で【ブロッカー】を持つかで見る） ／【起動メイン】【ターン1回】パワー6000以下の属性(知)キャラ1枚までアクティブ
+  "EB05-010": {"onAllyLeave":{"ko":true,"once":"turn","defer":true,"filter":{"type":"CHAR","attr":"知","koNoBlocker":true},"fx":[{"op":"lifeAddFromDeck","n":1,"optional":true}]},"act":{"label":"P6000以下の(知)キャラをアクティブ","cost":{},"fx":[{"op":"activateOwnChar","count":1,"optional":true,"filter":{"attr":"知","maxEffPower":6000}}]}},
+  // EB05-011 オトヒメ: 【登場時】リーダーが「しらほし」ならライフ上1枚を裏向きにできる：相手のコスト5以下のキャラ1枚までレスト（Q&A1479: 既に裏向きなら不可）
+  "EB05-011": {"onPlay":[{"op":"cond","check":{"leaderName":"しらほし"},"then":[{"op":"lifeCost","action":"faceDown","then":[{"op":"restChar","side":"opp","filter":{"maxCost":5},"count":1,"optional":true}]}]}]},
+  // EB05-012 ケイミー: 【登場時】相手のコスト6以下のキャラ1枚までレスト
+  "EB05-012": {"onPlay":[{"op":"restChar","side":"opp","filter":{"maxCost":6},"count":1,"optional":true}]},
+  // EB05-013 シャーリー: 【相手のアタック時】【ターン1回】ドン!!1枚をレストにできる：《魚人族》か《人魚族》のリーダー このバトル中+2000
+  "EB05-013": {"onOppAttack":[{"op":"cond","check":{"or":[{"leaderTrait":"魚人族"},{"leaderTrait":"人魚族"}]},"then":[{"op":"restDonCost","n":1,"then":[{"op":"powerMod","side":"self","leader":true,"amount":2000,"battle":true,"count":1,"filter":{"type":"LEADER","traits":["魚人族","人魚族"]}}]}],"once":"turn"}]},
+  // EB05-014 しらほし: 【登場時】デッキ上5枚から「メガロ」か《海王類》合計2枚まで手札・残りトラッシュ（Q&A1480） ／【起動メイン】自身をレストにできる：パワー6000以下の《海王類》キャラ1枚まで【速攻】
+  "EB05-014": {"onPlay":[{"op":"search","look":5,"count":2,"filter":{"or":[{"name":"メガロ"},{"trait":"海王類"}]},"optional":true,"rest":"trash"}],"act":{"label":"レスト：P6000以下の《海王類》に【速攻】","cost":{"restSelf":true},"fx":[{"op":"giveKeyword","target":"chooseOwn","kw":"rush","duration":"turn","filter":{"trait":"海王類","maxEffPower":6000}}]}},
+  // EB05-016 ニコ・ロビン: 【自分のターン中】【登場時】手札からコスト5以下の属性(知)キャラ1枚まで登場 ／【トリガー】相手のコスト6以下のキャラ1枚までレスト
+  "EB05-016": {"onPlay":[{"op":"cond","check":{"selfTurn":true},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":5,"attr":"知"}}]}],"trigger":[{"op":"restChar","side":"opp","filter":{"maxCost":6},"count":1,"optional":true}]},
+  // EB05-017 マーメイドカフェダンサーズ: 【相手のアタック時】ドン!!1枚をレストにし 自身をトラッシュにできる：《魚人族》か《人魚族》のリーダー このバトル中+4000
+  "EB05-017": {"onOppAttack":[{"op":"cond","check":{"or":[{"leaderTrait":"魚人族"},{"leaderTrait":"人魚族"}]},"then":[{"op":"payCosts","cpuSkip":true,"costs":[{"kind":"restDon","n":1},{"kind":"trashSelf"}],"then":[{"op":"powerMod","side":"self","leader":true,"amount":4000,"battle":true,"count":1,"filter":{"type":"LEADER","traits":["魚人族","人魚族"]}}]}]}]},
+  // EB05-018 レベッカ: 【登場時】相手のレストのコスト6以下のキャラ1枚まで 次の相手のリフレッシュでアクティブにならない
+  "EB05-018": {"onPlay":[{"op":"lock","side":"opp","restedOnly":true,"filter":{"maxCost":6},"count":1,"optional":true}]},
+  // EB05-019 開国するんだ!!一緒に戦わせて欲しい!!!: 【カウンター】自分のカード1枚をレストにできる：《ワノ国》のリーダーかキャラ1枚まで このバトル中+4000（Q&A1119: ドン!!のレストも可） ／【トリガー】相手のライフ3枚以下なら手札からパワー6000以下の《ワノ国》キャラ1枚まで登場
+  "EB05-019": {"counter":{"cost":0,"fx":[{"op":"restOwnAsCost","count":1,"incDon":true,"then":[{"op":"counterBuff","amount":4000,"filter":{"trait":"ワノ国"}}]}]},"trigger":[{"op":"cond","check":{"oppLifeAtMost":3},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxPower":6000,"trait":"ワノ国"}}]}]},
+  // EB05-020 しらほしと申します!!: 【メイン】自分のリーダー「しらほし」をレストにできる：2ドロー（Q&A1481: 最初のターンでも可）
+  "EB05-020": {"main":{"don":0,"fx":[{"op":"restOwnAsCost","count":1,"filter":{"type":"LEADER","name":"しらほし"},"then":[{"op":"draw","n":2}]}]}},
+  // EB05-021 アルビダ: 【登場時】2ドロー＋手札からコスト8以下の《クロスギルド》キャラ1枚まで登場。その後 このターン中キャラを登場できない（Q&A1495: 登場させたキャラの【登場時】は登場禁止の後） ／【アタック時】相手キャラ1枚まで このターン中効果を無効
+  "EB05-021": {"onPlay":[{"op":"draw","n":2},{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":8,"trait":"クロスギルド"},"deferEnter":true},{"op":"setSummonBan"}],"onAttack":[{"op":"negateChoose","charsOnly":true,"duration":"turn","optional":true}]},
+  // EB05-022 オクトパ子: 【KO時】2ドロー
+  "EB05-022": {"onKO":[{"op":"draw","n":2}]},
+  // EB05-023 お染: 【登場時】手札のイベント2枚を捨てられる：3ドロー
+  "EB05-023": {"onPlay":[{"op":"discardCost","count":2,"optional":true,"filter":{"type":"EVENT"},"then":[{"op":"draw","n":3}]}]},
+  // EB05-024 サディちゃん: リーダーが《インペルダウン》なら【ブロッカー】＋コスト+2
+  "EB05-024": {"condBlocker":{"leaderTrait":"インペルダウン"},"static":[{"op":"staticCost","amount":2,"cond":{"leaderTrait":"インペルダウン"}}]},
+  // EB05-025 ドミノ: 【登場時】/【トリガー】デッキ上3枚から《インペルダウン》1枚まで手札・残りデッキ下
+  "EB05-025": {"onPlay":[{"op":"search","look":3,"count":1,"filter":{"trait":"インペルダウン"},"optional":true}],"trigger":[{"op":"search","look":3,"count":1,"filter":{"trait":"インペルダウン"},"optional":true}]},
+  // EB05-027 ひばり: 【登場時】3ドロー2捨て。その後 コスト2以下のキャラ1枚まで持ち主のデッキの下
+  "EB05-027": {"onPlay":[{"op":"draw","n":3},{"op":"discardOwn","n":2},{"op":"deckBottom","side":"any","maxCost":2,"count":1,"optional":true}]},
+  // EB05-028 ボア・ハンコック: 【登場時】相手の手札が9枚以上なら相手は手札4枚を捨てる（Q&A1482: 相手が選ぶ）
+  "EB05-028": {"onPlay":[{"op":"cond","check":{"oppHandAtLeast":9},"then":[{"op":"oppDiscard","n":4}]}]},
+  // EB05-029 袷羽檻: 【メイン】手札1枚を捨てられる：相手のコスト6以下のキャラ1枚まで 効果を無効にし持ち主の手札に戻す ／【トリガー】2ドロー1捨て
+  "EB05-029": {"main":{"don":0,"fx":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"negateChoose","charsOnly":true,"filter":{"maxCost":6},"duration":"turn","optional":true,"bounceIt":true}]}]},"trigger":[{"op":"draw","n":2},{"op":"discardOwn","n":1}]},
+  // EB05-030 みんな元気でね♡: 【メイン】リーダーが「ナミ」ならコスト5以下のキャラ1枚まで持ち主の手札 ／【カウンター】1ドロー＋リーダーかキャラ1枚まで このターン中+1000
+  "EB05-030": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderName":"ナミ"},"then":[{"op":"bounce","side":"any","maxCost":5,"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"draw","n":1},{"op":"counterBuff","amount":1000,"duration":"turnEnd"}]}},
+  // EB05-031 ヴィンスモーク・レイジュ: 【登場時】ドン!!-1：リーダーが《ヴィンスモーク家》ならデッキ上10枚をトラッシュ ／【起動メイン】自身をトラッシュにできる：相手の元々のパワー8000以上のキャラがいれば ドン!!4枚までアクティブで追加
+  "EB05-031": {"onPlay":[{"op":"cond","check":{"leaderTrait":"ヴィンスモーク家"},"then":[{"op":"donMinus","n":1,"optional":true,"cpuCond":{"not":{"deckAtMost":20}},"then":[{"op":"deckToTrash","n":10}]}]}],"act":{"label":"自身をトラッシュ：相手にP8000以上がいればドン‼4枚をアクティブで追加","cost":{},"fx":[{"op":"trashSelfCost","cpuCond":{"and":[{"oppChar":{"minPower":8000}},{"not":{"donAtLeast":9}}]},"then":[{"op":"cond","check":{"oppChar":{"minPower":8000}},"then":[{"op":"donFromDeck","n":4,"mode":"active"}]}]}]}},
+  // EB05-033 ニコ・ロビン: 【登場時】リーダーが《麦わらの一味》で 場のドン!!が相手より6枚以上少ないなら3ドロー2捨て。その後 ドン!!4枚までレストで追加（Q&A1483: 条件を満たさないなら追加もしない）
+  "EB05-033": {"onPlay":[{"op":"cond","check":{"leaderTrait":"麦わらの一味","selfDonFewerBy":6},"then":[{"op":"draw","n":3},{"op":"discardOwn","n":2},{"op":"donFromDeck","n":4,"mode":"rest"}]}]},
+  // EB05-034 シュガー: 【登場時】ドン!!-2：場のドン!!7枚以上なら相手キャラ1枚まで-4000（Q&A1484: 戻した後の枚数で見る）
+  "EB05-034": {"onPlay":[{"op":"donMinus","n":2,"optional":true,"cpuCond":{"and":[{"donAtLeast":9},{"oppChar":{}}]},"then":[{"op":"cond","check":{"donAtLeast":7},"then":[{"op":"powerMod","side":"opp","amount":-4000,"duration":"turn","count":1,"optional":true}]}]}]},
+  // EB05-035 スピード: 【登場時】ドン!!-1：デッキ上5枚から《SMILE》2枚まで手札・残りデッキ下。その後 手札からパワー5000以下の《SMILE》キャラ2枚まで登場
+  "EB05-035": {"onPlay":[{"op":"donMinus","n":1,"optional":true,"then":[{"op":"search","look":5,"count":2,"filter":{"trait":"SMILE"},"optional":true},{"op":"playCharFromHand","count":2,"optional":true,"filter":{"maxPower":5000,"trait":"SMILE"}}]}]},
+  // EB05-036 つる: 【登場時】リーダーが《海軍》なら1ドロー＋ドン!!1枚までレストで追加
+  "EB05-036": {"onPlay":[{"op":"cond","check":{"leaderTrait":"海軍"},"then":[{"op":"draw","n":1},{"op":"donFromDeck","n":1,"mode":"rest"}]}]},
+  // EB05-037 ブラックマリア: 【登場時】デッキ上3枚から《百獣海賊団》1枚まで手札・残りデッキ下
+  "EB05-037": {"onPlay":[{"op":"search","look":3,"count":1,"filter":{"trait":"百獣海賊団"},"optional":true}]},
+  // EB05-038 ルシアン: 【登場時】自分の「セニョール・ピンク」1枚まで このターン中+3000
+  "EB05-038": {"onPlay":[{"op":"powerMod","side":"self","amount":3000,"duration":"turn","count":1,"optional":true,"leader":true,"filter":{"name":"セニョール・ピンク"}}]},
+  // EB05-039 桃色毒矢: 【メイン】ドン!!-1：リーダーが《ヴィンスモーク家》なら相手キャラ1枚まで-4000 ／【カウンター】ドン!!-1：リーダー このバトル中+4000
+  "EB05-039": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderTrait":"ヴィンスモーク家"},"then":[{"op":"donMinus","n":1,"optional":true,"then":[{"op":"powerMod","side":"opp","amount":-4000,"duration":"turn","count":1,"optional":true}]}]}]},"counter":{"cost":0,"fx":[{"op":"donMinus","n":1,"optional":true,"then":[{"op":"counterBuff","amount":4000,"filter":{"type":"LEADER"}}]}]}},
+  // EB05-040 私のこと必要なんでしょ!!?♡: 【メイン】アクティブのドン!!1枚をドン!!デッキに戻せる：リーダーが《ドンキホーテ海賊団》なら3ドロー1捨て ／【カウンター】リーダー+2000
+  "EB05-040": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderTrait":"ドンキホーテ海賊団"},"then":[{"op":"donMinus","n":1,"optional":true,"fromActive":true,"then":[{"op":"draw","n":3},{"op":"discardOwn","n":1}]}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":2000,"filter":{"type":"LEADER"}}]}},
+  // EB05-042 しのぶ: 【登場時】2ドロー2捨て
+  "EB05-042": {"onPlay":[{"op":"draw","n":2},{"op":"discardOwn","n":2}]},
+  // EB05-043 ペローナ: 【KO時】相手のコスト6以下のキャラ1枚までを KOするかレストにする
+  "EB05-043": {"onKO":[{"op":"koOrRestChar","side":"opp","filter":{"maxCost":6},"optional":true}]},
+  // EB05-044 ミス・ファーザーズデー: 【登場時】リーダーが『B・W』を含む特徴で 相手のコスト0のキャラがいるなら相手のリーダー このターン中-1000
+  "EB05-044": {"onPlay":[{"op":"cond","check":{"leaderTraitIncludes":"B・W","oppChar":{"maxCost":0}},"then":[{"op":"powerMod","side":"opp","target":"leader","amount":-1000,"duration":"turn"}]}]},
+  // EB05-045 ミス・マンデー: 【登場時】自分の『B・W』を含む特徴のキャラ1枚までKO（Q&A1485/1486: 自身も可・0枚も可） ／【KO時】デッキ上3枚から『B・W』を含む特徴1枚まで手札・残りトラッシュ
+  "EB05-045": {"onPlay":[{"op":"ko","side":"own","count":1,"optional":true,"cpuSkip":true,"filter":{"traitIncludes":"B・W"}}],"onKO":[{"op":"search","look":3,"count":1,"filter":{"traitIncludes":"B・W"},"optional":true,"rest":"trash"}]},
+  // EB05-046 ヤマト: 相手の元々のパワー8000以上のキャラがいる場合【ブロッカー】＋3000 ／【相手のアタック時】手札1枚を捨てられる：トラッシュ10枚以上ならリーダーを このターン中 元々のパワー7000に（Q&A1487: 捨てた後の枚数で見る）
+  "EB05-046": {"condBlocker":{"oppChar":{"minPower":8000}},"static":[{"op":"condBuff","cond":{"oppChar":{"minPower":8000}},"power":3000}],"onOppAttack":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"trashAtLeast":9,"leaderPowerAtMost":6000},"then":[{"op":"cond","check":{"trashAtLeast":10},"then":[{"op":"setPower","target":"leader","value":7000,"duration":"turn"}]}]}]},
+  // EB05-047 リプリー: コスト+12 ／【登場時】手札1枚を捨てられる：トラッシュからコスト2以下のキャラ1枚まで登場
+  "EB05-047": {"static":[{"op":"staticCost","amount":12}],"onPlay":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"reviveFromTrash","optional":true,"maxCost":2,"filter":{"type":"CHAR"}}]}]},
+  // EB05-048 スティンガーヘッジホッグ: 【メイン】ドン!!1枚をレストにし 自分の『B・W』を含む特徴のキャラ1枚をKOできる：相手のコスト0のキャラすべて このターン中【ブロッカー】発動不可 ／【カウンター】リーダー+3000
+  "EB05-048": {"main":{"don":0,"fx":[{"op":"payCosts","cpuSkip":true,"costs":[{"kind":"restDon","n":1},{"kind":"koOwn","n":1,"filter":{"traitIncludes":"B・W"},"deferKO":true}],"then":[{"op":"denyBlocker","all":true,"filter":{"maxCost":0}}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":3000,"filter":{"type":"LEADER"}}]}},
+  // EB05-049 特ホロ: 【メイン】自分の《スリラーバーク海賊団》キャラ1枚をKOできる：相手キャラ1枚まで このターン中コスト-3 ／【カウンター】同じコスト：リーダーかキャラ1枚まで このバトル中+4000
+  "EB05-049": {"main":{"don":0,"fx":[{"op":"koOwnCharCost","deferKO":true,"cpuSkip":true,"filter":{"trait":"スリラーバーク海賊団"},"then":[{"op":"addCostBuff","side":"opp","amount":-3,"duration":"turn","count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"koOwnCharCost","deferKO":true,"cpuSkip":true,"filter":{"trait":"スリラーバーク海賊団"},"then":[{"op":"counterBuff","amount":4000}]}]}},
+  // EB05-050 アトラス: 【登場時】/【トリガー】デッキ上4枚から属性(知)1枚まで手札・残りデッキ下
+  "EB05-050": {"onPlay":[{"op":"search","look":4,"count":1,"filter":{"attr":"知"},"optional":true}],"trigger":[{"op":"search","look":4,"count":1,"filter":{"attr":"知"},"optional":true}]},
+  // EB05-051 あひる: 【登場時】お互いのライフ合計以下のコストの相手キャラ1枚までレスト ／【トリガー】このカードを登場
+  "EB05-051": {"onPlay":[{"op":"restChar","side":"opp","filter":{"maxCostFrom":"totalLife"},"count":1,"optional":true}],"trigger":[{"op":"playSelf"}]},
+  // EB05-052 グロリオーサ: 自分がダメージを受ける場合、代わりにこのキャラをトラッシュにできる（Q&A1488〜1490: ライフ0でも敗北しない・【ダブルアタック】の2ダメージもすべて受けない・効果のダメージも可） ／【トリガー】2ドロー1捨て
+  "EB05-052": {"static":[{"op":"damageReplace"}],"trigger":[{"op":"draw","n":2},{"op":"discardOwn","n":1}]},
+  // EB05-053 シャーロット・プラリネ: 【アタック時】【ターン1回】相手の手札9枚以上なら手札1枚までライフの上 ／【トリガー】手札1枚を捨てられる：ライフ2枚以下ならこのカードを登場
+  "EB05-053": {"onAttack":[{"op":"cond","check":{"oppHandAtLeast":9},"then":[{"op":"handToLife","optional":true}],"once":"turn"}],"trigger":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"lifeAtMost":2},"then":[{"op":"cond","check":{"lifeAtMost":2},"then":[{"op":"playSelf"}]}]}]},
+  // EB05-054 シャーロット・ブリュレ: 【トリガー】手札からパワー4000の《ビッグ・マム海賊団》キャラ2枚まで登場
+  "EB05-054": {"trigger":[{"op":"playCharFromHand","count":2,"optional":true,"filter":{"basePower":4000,"trait":"ビッグ・マム海賊団"}}]},
+  // EB05-055 ナミ: 【自分のターン中】【登場時】リーダーが属性(知)ならデッキ上1枚までライフの上 ／【トリガー】手札1枚を捨てられる：ライフ2枚以下ならこのカードを登場
+  "EB05-055": {"onPlay":[{"op":"cond","check":{"selfTurn":true,"leaderAttr":"知"},"then":[{"op":"lifeAddFromDeck","n":1,"optional":true}]}],"trigger":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"lifeAtMost":2},"then":[{"op":"cond","check":{"lifeAtMost":2},"then":[{"op":"playSelf"}]}]}]},
+  // EB05-056 ニコ・オルビア: 【登場時】手札の【トリガー】を持つカード1枚を捨てられる：リーダーが「ニコ・ロビン」なら2ドロー ／【トリガー】このカードを登場
+  "EB05-056": {"onPlay":[{"op":"cond","check":{"leaderName":"ニコ・ロビン"},"then":[{"op":"discardCost","count":1,"optional":true,"filter":{"hasTrigger":true},"then":[{"op":"draw","n":2}]}]}],"trigger":[{"op":"playSelf"}]},
+  // EB05-057 ノジコ: 【起動メイン】【ターン1回】属性(特)か(知)のリーダーかキャラ1枚にレストのドン!!1枚まで付与（Q&A1491: 属性を複数持つカードも可） ／【トリガー】ライフ2枚以下なら手札からパワー6000以下の【トリガー】を持つキャラ1枚まで登場
+  "EB05-057": {"act":{"label":"(特)か(知)にレストのドン‼1枚付与","cost":{},"fx":[{"op":"donAttach","target":"chooseOwn","n":1,"filter":{"or":[{"attr":"特"},{"attr":"知"}]}}]},"trigger":[{"op":"cond","check":{"lifeAtMost":2},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxPower":6000,"hasTrigger":true}}]}]},
+  // EB05-059 “シャーロット”“プリン”様だ!!: 【メイン】1ドロー＋自分の元々のパワー4000の《ビッグ・マム海賊団》キャラすべて 次の相手エンド終了時までバトルでKOされない（Q&A1492: 他の効果で元々のパワーが変わっているキャラは含まない） ／【トリガー】1ドロー＋手札からパワー4000の【トリガー】を持つキャラ1枚まで登場
+  "EB05-059": {"main":{"don":0,"fx":[{"op":"draw","n":1},{"op":"grantBattleImmuneSnapshot","curBasePower":4000,"filter":{"trait":"ビッグ・マム海賊団"},"duration":"untilNextEnd"}]},"trigger":[{"op":"draw","n":1},{"op":"playCharFromHand","count":1,"optional":true,"filter":{"basePower":4000,"hasTrigger":true}}]},
+  // EB05-060 「リリス」を頼む!!!: 【メイン】自分のコスト5以上の《エッグヘッド》キャラ1枚をトラッシュにできる：デッキ上1枚までライフの上 ／【カウンター】ライフ上1枚を表向きにできる：リーダーかキャラ1枚まで このバトル中+4000
+  "EB05-060": {"main":{"don":0,"fx":[{"op":"trashOwnCharCost","cpuSkip":true,"filter":{"trait":"エッグヘッド","minCost":5},"then":[{"op":"lifeAddFromDeck","n":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"lifeCost","action":"faceUp","then":[{"op":"counterBuff","amount":4000}]}]}},
+  // EB05-061 ナミ: 【ターン1回】自分の元々のパワー6000以下のキャラが相手によって場を離れる場合、代わりにライフ上1枚を手札に加えられる（Q&A1493/1494: 自身も可・ライフ0では不可） ／【登場時】手札からコスト2以下の赤のキャラ1枚まで登場
+  "EB05-061": {"static":[{"op":"leaveProtect","pay":"lifeToHand","once":"turn","includeBattle":true,"targetFilter":{"type":"CHAR","maxPower":6000}}],"onPlay":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":2,"color":"赤"}}]},
+  // P-122 エース＆サボ＆ルフィ: 【起動メイン】【ターン1回】自分の「サボ」「ポートガス・Ｄ・エース」「モンキー・Ｄ・ルフィ」それぞれ1枚ずつまで このターン中+1000
+  "P-122": {"act":{"label":"「サボ」「エース」「ルフィ」を+1000","cost":{},"fx":[{"op":"powerMod","side":"self","amount":1000,"duration":"turn","count":1,"optional":true,"leader":true,"filter":{"name":"サボ"}},{"op":"powerMod","side":"self","amount":1000,"duration":"turn","count":1,"optional":true,"leader":true,"filter":{"name":"ポートガス・Ｄ・エース"}},{"op":"powerMod","side":"self","amount":1000,"duration":"turn","count":1,"optional":true,"leader":true,"filter":{"name":"モンキー・Ｄ・ルフィ"}}]}},
+  // P-126 サボ: 【登場時】ドン!!1枚をレストにできる：このキャラと 自分の元々のパワー6000の「エース」「ルフィ」それぞれ1枚ずつまで このターン中【速攻】
+  "P-126": {"onPlay":[{"op":"restDonCost","n":1,"then":[{"op":"giveKeyword","target":"self","kw":"rush","duration":"turn"},{"op":"giveKeyword","target":"chooseOwn","kw":"rush","duration":"turn","filter":{"name":"ポートガス・Ｄ・エース","basePower":6000}},{"op":"giveKeyword","target":"chooseOwn","kw":"rush","duration":"turn","filter":{"name":"モンキー・Ｄ・ルフィ","basePower":6000}}]}]},
+  // P-128 ポートガス・Ｄ・エース: 【登場時】自分のキャラの「サボ」か「モンキー・Ｄ・ルフィ」がいるなら相手キャラ1枚まで-3000
+  "P-128": {"onPlay":[{"op":"cond","check":{"selfChar":{"or":[{"name":"サボ"},{"name":"モンキー・Ｄ・ルフィ"}]}},"then":[{"op":"powerMod","side":"opp","amount":-3000,"duration":"turn","count":1,"optional":true}]}]},
+  // P-129 マキノ: 【登場時】自分の元々のパワー6000のキャラ1枚まで このターン中+2000
+  "P-129": {"onPlay":[{"op":"powerMod","side":"self","amount":2000,"duration":"turn","count":1,"optional":true,"filter":{"basePower":6000}}]},
+  // P-130 モンキー・Ｄ・ガープ: 【登場時】/【トリガー】デッキ上5枚から《海軍》1枚まで手札・残りデッキ下。その後1捨て
+  "P-130": {"onPlay":[{"op":"search","look":5,"count":1,"filter":{"trait":"海軍"},"optional":true},{"op":"discardOwn","n":1}],"trigger":[{"op":"search","look":5,"count":1,"filter":{"trait":"海軍"},"optional":true},{"op":"discardOwn","n":1}]},
+  // P-132 モンキー・Ｄ・ルフィ: 【登場時】ドン!!4枚をレストにできる：手札からパワー6000の「サボ」「ポートガス・Ｄ・エース」それぞれ1枚ずつまで登場
+  "P-132": {"onPlay":[{"op":"restDonCost","n":4,"cpuCond":{"selfHand":{"type":"CHAR","basePower":6000,"or":[{"name":"サボ"},{"name":"ポートガス・Ｄ・エース"}]}},"then":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"name":"サボ","basePower":6000}},{"op":"playCharFromHand","count":1,"optional":true,"filter":{"name":"ポートガス・Ｄ・エース","basePower":6000}}]}]},
+  // P-133 ヤマト: 自分の元々の効果のないキャラがいる場合+2000
+  "P-133": {"static":[{"op":"condBuff","cond":{"selfChar":{"noEffect":true}},"power":2000}]},
+  // P-134 食い逃げ常習犯: 【メイン】/【トリガー】デッキ上3枚から「サボ」か「エース」か「ルフィ」1枚まで手札に加えてもよい・残りデッキ下。加えなかった場合1ドロー
+  "P-134": {"main":{"don":0,"fx":[{"op":"search","look":3,"count":1,"filter":{"or":[{"name":"サボ"},{"name":"ポートガス・Ｄ・エース"},{"name":"モンキー・Ｄ・ルフィ"}]},"optional":true,"elseFx":[{"op":"draw","n":1}]}]},"trigger":[{"op":"search","look":3,"count":1,"filter":{"or":[{"name":"サボ"},{"name":"ポートガス・Ｄ・エース"},{"name":"モンキー・Ｄ・ルフィ"}]},"optional":true,"elseFx":[{"op":"draw","n":1}]}]},
+  // P-160 ネフェルタリ・ビビ: 【登場時】デッキ上5枚から属性(知)1枚まで手札・残りデッキ下。その後1捨て ／【トリガー】ライフ2枚以下ならこのカードを登場
+  "P-160": {"onPlay":[{"op":"search","look":5,"count":1,"filter":{"attr":"知"},"optional":true},{"op":"discardOwn","n":1}],"trigger":[{"op":"cond","check":{"lifeAtMost":2},"then":[{"op":"playSelf"}]}]},
+  // P-162 Mr.プリンス: 「サンジ」としても扱う(text) ／【登場時】デッキ上5枚から《アラバスタ王国》1枚まで手札・残りデッキ下。その後1捨て
+  "P-162": {"onPlay":[{"op":"search","look":5,"count":1,"filter":{"trait":"アラバスタ王国"},"optional":true},{"op":"discardOwn","n":1}]},
+  // ST37-001 モンキー・Ｄ・ルフィ: デッキは《アラバスタ王国》のみ（構築ルール＝cardLegalForLeader） ／【アタック時】2ドロー。その後 このターン終了時 手札が7枚になるように捨てる（Q&A1557: 終了時に7枚以下なら捨てない）
+  "ST37-001": {"onAttack":[{"op":"draw","n":2},{"op":"scheduleTurnEnd","fx":[{"op":"discardOwn","toSize":7}]}]},
+  // ST37-002 ウソップ: 【ブロッカー】(text) ／【KO時】相手のパワー2000以下のキャラ1枚までKO
+  "ST37-002": {"onKO":[{"op":"ko","side":"opp","filter":{"maxEffPower":2000},"count":1,"optional":true}]},
+  // ST37-003 サンジ: 【登場時】リーダーが《アラバスタ王国》なら相手の元々のパワー4000以下のキャラ1枚までKO
+  "ST37-003": {"onPlay":[{"op":"cond","check":{"leaderTrait":"アラバスタ王国"},"then":[{"op":"ko","side":"opp","filter":{"maxPower":4000},"count":1,"optional":true}]}]},
+  // ST37-005 ナミ: 【起動メイン】自身をトラッシュにできる：リーダーが《アラバスタ王国》なら相手キャラ1枚まで-2000
+  "ST37-005": {"act":{"label":"自身をトラッシュ：相手キャラ-2000","cost":{},"fx":[{"op":"cond","check":{"leaderTrait":"アラバスタ王国"},"then":[{"op":"trashSelfCost","cpuSkip":true,"then":[{"op":"powerMod","side":"opp","amount":-2000,"duration":"turn","count":1,"optional":true}]}]}]}},
+  // ST37-006 ポートガス・Ｄ・エース: 【ブロッカー】(text) ／【登場時】相手キャラ1枚まで-3000
+  "ST37-006": {"onPlay":[{"op":"powerMod","side":"opp","amount":-3000,"duration":"turn","count":1,"optional":true}]},
+  // ST37-007 モンキー・Ｄ・ルフィ: 【速攻】(text) ／【起動メイン】【ターン1回】手札1枚を捨てられる：相手のパワー10000以下のキャラ1枚まで このターン中効果を無効
+  "ST37-007": {"act":{"label":"手札1枚捨て：相手のP10000以下のキャラを無効","cost":{},"fx":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"oppChar":{"hasKw":"blocker"}},"then":[{"op":"negateChoose","charsOnly":true,"filter":{"maxEffPower":10000},"duration":"turn","optional":true}]}]}},
+  // ST37-008 ロロノア・ゾロ: 【ドン!!×1】+1000
+  "ST37-008": {"static":[{"op":"condBuff","cond":{"donX1":true},"power":1000}]},
+  // ST37-009 イガラム: 自分の《アラバスタ王国》キャラが相手の効果で場を離れる場合、代わりにこのキャラをデッキの下に置ける（Q&A1558/1559: 自身も可・同時なら1回でまとめて守れる）
+  "ST37-009": {"static":[{"op":"leaveProtect","pay":"deckBottomSelf","allowSelf":true,"targetFilter":{"type":"CHAR","trait":"アラバスタ王国"}}]},
+  // ST37-010 コーザ: 【登場時】1ドロー1捨て ／【KO時】相手は手札1枚を捨てる（Q&A1560: 相手が選ぶ）
+  "ST37-010": {"onPlay":[{"op":"draw","n":1},{"op":"discardOwn","n":1}],"onKO":[{"op":"oppDiscard","n":1}]},
+  // ST37-012 チャカ＆ペル: 【速攻】(text) ／【相手のアタック時】【ターン1回】手札1枚を捨てられる：リーダーが《アラバスタ王国》ならアタックの対象をこのキャラに
+  "ST37-012": {"onOppAttack":[{"op":"cond","check":{"leaderTrait":"アラバスタ王国"},"then":[{"op":"discardCost","count":1,"optional":true,"cpuSkip":true,"then":[{"op":"counterRedirect","toSelf":true}]}],"once":"turn"}]},
+  // ST37-013 ネフェルタリ・ビビ＆カルー: 【KO時】手札からコスト5以下のキャラ1枚まで登場 ／【起動メイン】【ターン1回】手札1枚を捨てられる：リーダーかキャラ1枚にレストのドン!!1枚まで付与。その後 相手の手札5枚以上なら相手は手札1枚を捨てる（Q&A1561）
+  "ST37-013": {"onKO":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":5}}],"act":{"label":"手札1枚捨て：レストのドン‼1枚付与・相手手札5+なら1捨て","cost":{},"fx":[{"op":"discardCost","count":1,"optional":true,"cpuCond":{"oppHandAtLeast":5,"selfHandAtLeast":3},"then":[{"op":"donAttach","target":"chooseOwn","n":1},{"op":"cond","check":{"oppHandAtLeast":5},"then":[{"op":"oppDiscard","n":1}]}]}]}},
+  // ST37-014 マツゲ: 自分のキャラが《アラバスタ王国》のみなら【ブロッカー】（Q&A1562: このキャラ1枚だけでも可）
+  "ST37-014": {"condBlocker":{"allSelfChar":{"trait":"アラバスタ王国"}}},
+  // ST37-015 お前の方が 小物だろ!!!: 【カウンター】自分のキャラが《アラバスタ王国》のみならリーダーかキャラ1枚まで このバトル中+4000（Q&A1563: キャラ0枚は不可） ／【トリガー】相手のパワー5000以下のキャラ1枚までトラッシュ
+  "ST37-015": {"counter":{"cost":0,"fx":[{"op":"cond","check":{"allSelfChar":{"trait":"アラバスタ王国"}},"then":[{"op":"counterBuff","amount":4000}]}]},"trigger":[{"op":"trashChar","side":"opp","filter":{"maxEffPower":5000},"count":1,"optional":true}]},
+  // ST37-016 お前は何もわかっちゃいねェ…!!!: 【メイン】リーダーが《アラバスタ王国》なら相手の元々のパワー3000以下のキャラ1枚までKO ／【カウンター】リーダー+3000
+  "ST37-016": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderTrait":"アラバスタ王国"},"then":[{"op":"ko","side":"opp","filter":{"maxPower":3000},"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":3000,"filter":{"type":"LEADER"}}]}},
+  // ST37-017 おれはお前を越えていく!!!!: 【メイン】自分のキャラが《アラバスタ王国》のみなら相手の元々のパワー10000以下のキャラ1枚までトラッシュ（Q&A1564: キャラ0枚は不可） ／【トリガー】相手のリーダーかキャラ1枚まで-3000
+  "ST37-017": {"main":{"don":0,"fx":[{"op":"cond","check":{"allSelfChar":{"trait":"アラバスタ王国"}},"then":[{"op":"trashChar","side":"opp","filter":{"maxPower":10000},"count":1,"optional":true}]}]},"trigger":[{"op":"powerMod","side":"opp","amount":-3000,"duration":"turn","count":1,"optional":true,"includeLeader":true}]},
+  // ST38-001 Mr.0(クロコダイル): 【アタック時】手札1枚を捨てられる：1ドロー（Q&A1565: 手札0では不可） ／【起動メイン】【ターン1回】自分の元々のコスト3以上の『B・W』を含む特徴のキャラ1枚をKOできる：1ドロー（Q&A1566: 引いた後にKOしたキャラの【KO時】）
+  "ST38-001": {"onAttack":[{"op":"discardCost","count":1,"optional":true,"then":[{"op":"draw","n":1}]}],"act":{"label":"コスト3以上の『B・W』をKO：1ドロー","cost":{},"fx":[{"op":"koOwnCharCost","deferKO":true,"cpuSkip":true,"filter":{"minBaseCost":3,"traitIncludes":"B・W"},"then":[{"op":"draw","n":1}]}]}},
+  // ST38-003 ミス・オールサンデー: 【登場時】相手は手札1枚を捨てる ／【KO時】手札から「ミス・オールサンデー」以外のコスト5以下の『B・W』を含む特徴のキャラ1枚まで登場。その後 相手キャラ1枚まで-2000（Q&A1567: 登場させなくても可）
+  "ST38-003": {"onPlay":[{"op":"oppDiscard","n":1}],"onKO":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":5,"not":{"name":"ミス・オールサンデー"},"traitIncludes":"B・W"}},{"op":"powerMod","side":"opp","amount":-2000,"duration":"turn","count":1,"optional":true}]},
+  // ST38-004 ミス・ゴールデンウィーク(マリアンヌ): 【登場時】/【KO時】コスト2以下のキャラ1枚まで持ち主の手札
+  "ST38-004": {"onPlay":[{"op":"bounce","side":"any","maxCost":2,"count":1,"optional":true}],"onKO":[{"op":"bounce","side":"any","maxCost":2,"count":1,"optional":true}]},
+  // ST38-005 ミス・ダブルフィンガー(ザラ): 【ブロッカー】(text) ／【登場時】/【KO時】デッキ上3枚を並び替えて上か下に置く（Q&A1568: 上下に分けるのは不可）。その後1ドロー1捨て
+  "ST38-005": {"onPlay":[{"op":"scry","n":3},{"op":"draw","n":1},{"op":"discardOwn","n":1}],"onKO":[{"op":"scry","n":3},{"op":"draw","n":1},{"op":"discardOwn","n":1}]},
+  // ST38-006 ミス・バレンタイン(ミキータ): 【KO時】リーダーが『B・W』を含む特徴なら2ドロー
+  "ST38-006": {"onKO":[{"op":"cond","check":{"leaderTraitIncludes":"B・W"},"then":[{"op":"draw","n":2}]}]},
+  // ST38-007 ミス・メリークリスマス(ドロフィー): 【ブロッカー】(text) ／【KO時】自分の手札4枚以下なら1ドロー（Q&A1569: ST38-001で KOした時は 引いた後の枚数で見る）
+  "ST38-007": {"onKO":[{"op":"cond","check":{"selfHandAtMost":4},"then":[{"op":"draw","n":1}]}]},
+  // ST38-008 Mr.0(クロコダイル): 【登場時】/【KO時】1つを選ぶ：トラッシュからコスト5以下の『B・W』を含む特徴のキャラ1枚まで登場 か 相手のコスト5以下のキャラ1枚までKO
+  "ST38-008": {"onPlay":[{"op":"chooseOption","cpuPick":0,"cpuPickIf":{"check":{"oppChar":{"maxCost":5}},"pick":1},"options":[{"label":"トラッシュからコスト5以下の『B・W』キャラを登場","fx":[{"op":"reviveFromTrash","optional":true,"maxCost":5,"filter":{"traitIncludes":"B・W"}}]},{"label":"相手のコスト5以下のキャラをKO","fx":[{"op":"ko","side":"opp","filter":{"maxCost":5},"count":1,"optional":true}]}]}],"onKO":[{"op":"chooseOption","cpuPick":0,"cpuPickIf":{"check":{"oppChar":{"maxCost":5}},"pick":1},"options":[{"label":"トラッシュからコスト5以下の『B・W』キャラを登場","fx":[{"op":"reviveFromTrash","optional":true,"maxCost":5,"filter":{"traitIncludes":"B・W"}}]},{"label":"相手のコスト5以下のキャラをKO","fx":[{"op":"ko","side":"opp","filter":{"maxCost":5},"count":1,"optional":true}]}]}]},
+  // ST38-009 Mr.1(ダズ・ボーネス): トラッシュ10枚以上なら【速攻】
+  "ST38-009": {"condRush":{"trashAtLeast":10}},
+  // ST38-010 Mr.2・ボン・クレー(ベンサム): 【KO時】手札からコスト5以下の『B・W』を含む特徴のキャラ1枚まで登場
+  "ST38-010": {"onKO":[{"op":"playCharFromHand","count":1,"optional":true,"filter":{"maxCost":5,"traitIncludes":"B・W"}}]},
+  // ST38-011 Mr.3(ギャルディーノ): 【登場時】1ドロー1捨て ／【KO時】相手のコスト2以下のキャラ1枚までKO
+  "ST38-011": {"onPlay":[{"op":"draw","n":1},{"op":"discardOwn","n":1}],"onKO":[{"op":"ko","side":"opp","filter":{"maxCost":2},"count":1,"optional":true}]},
+  // ST38-012 Mr.4(ベーブ): 【起動メイン】【ターン1回】トラッシュの『B・W』を含む特徴のカード2枚をデッキの下に置ける：このキャラは次の相手エンド終了時まで+2000
+  "ST38-012": {"act":{"label":"トラッシュの『B・W』2枚をデッキ下：自身+2000","cost":{},"fx":[{"op":"trashToBottomCost","count":2,"filter":{"traitIncludes":"B・W"},"then":[{"op":"powerMod","side":"self","target":"self","amount":2000,"duration":"untilNextEnd"}]}]}},
+  // ST38-013 Mr.5(ジェム): 【登場時】リーダーが『B・W』を含む特徴で 相手の元々のコスト4以上のキャラが2枚以上なら相手のコスト5以下のキャラ1枚までKO ／【KO時】相手の手札6枚以上なら相手は手札2枚を捨てる（Q&A1570）
+  "ST38-013": {"onPlay":[{"op":"cond","check":{"leaderTraitIncludes":"B・W","oppChar":{"minBaseCost":4,"min":2}},"then":[{"op":"ko","side":"opp","filter":{"maxCost":5},"count":1,"optional":true}]}],"onKO":[{"op":"cond","check":{"oppHandAtLeast":6},"then":[{"op":"oppDiscard","n":2}]}]},
+  // ST38-015 自惚れるなよ 小物が……: 【メイン】リーダーが『B・W』を含む特徴ならコスト2以下のキャラ1枚まで持ち主の手札かデッキの下 ／【カウンター】リーダー+3000
+  "ST38-015": {"main":{"don":0,"fx":[{"op":"cond","check":{"leaderTraitIncludes":"B・W"},"then":[{"op":"bounce","side":"any","maxCost":2,"count":1,"optional":true,"orDeckBottom":true}]}]},"counter":{"cost":0,"fx":[{"op":"counterBuff","amount":3000,"filter":{"type":"LEADER"}}]}},
+  // ST38-016 このおれを誰だと思ってやがる!!!: 【メイン】ドン!!1枚をレストにできる：トラッシュから『B・W』を含む特徴1枚まで手札 ／【カウンター】トラッシュ10枚以上ならリーダーかキャラ1枚まで このバトル中+4000（Q&A1571: このカードも数える）
+  "ST38-016": {"main":{"don":0,"fx":[{"op":"restDonCost","n":1,"then":[{"op":"trashToHand","filter":{"traitIncludes":"B・W"},"count":1,"optional":true}]}]},"counter":{"cost":0,"fx":[{"op":"cond","check":{"trashAtLeast":10},"then":[{"op":"counterBuff","amount":4000}]}]}},
+  // ST38-017 勝負ありだ 直 毒が体をめぐる: 【メイン】/【トリガー】相手のコスト5以下のキャラ1枚までKO。その後 自分の『B・W』を含む特徴のキャラ1枚までKO（Q&A1572/1573: 片方だけでも可）
+  "ST38-017": {"main":{"don":0,"fx":[{"op":"ko","side":"opp","filter":{"maxCost":5},"count":1,"optional":true},{"op":"ko","side":"own","count":1,"optional":true,"cpuSkip":true,"filter":{"traitIncludes":"B・W"}}]},"trigger":[{"op":"ko","side":"opp","filter":{"maxCost":5},"count":1,"optional":true},{"op":"ko","side":"own","count":1,"optional":true,"cpuSkip":true,"filter":{"traitIncludes":"B・W"}}]}
+  /* ===== /OP18〜 ここまで ===== */
 });})();
 
 /* ===== audit駆動【トリガー】一括実装（docs/card-audit-workflow.md §5・頻出テンプレート順・318枚。既存fxへtriggerをマージ／パラレルは親を共有） ===== */

@@ -15,7 +15,7 @@
     }
     function promptPick(i) { const ps = G.promptState; if (!ps) return; const o = ps.opts[i]; if (o) ps.pick(o.v); }
 
-    function effCost(side, c) { let cost = c.base.cost || 0; const m = c.base.costMod; if (m && checkCond(m.cond, side, G.players[side].leader)) cost += m.amount; const P = G.players[side]; const stg = P.stage; if (stg && !isNegated(stg) && stg.base.fx && stg.base.fx.static) for (const o of stg.base.fx.static) { if (o.op === 'playCostReduce' && G.active === side && (c.base.cost || 0) >= (o.minCost || 0) && matchFilter(c, o.filter || {})) cost -= o.amount || 0; } const tr = P._turnPlayCostReduce; if (tr && tr.turn === G.turnSeq && (c.base.cost || 0) >= (tr.minCost || 0) && matchFilter(c, tr.filter || {})) cost -= tr.amount || 0; for (const src of [P.leader, ...P.chars]) { if (!src || isNegated(src) || !src.base.fx || !src.base.fx.static) continue; for (const o of src.base.fx.static) { if (o.op === 'eventCostReduce' && matchFilter(c, o.filter || {})) cost -= o.amount || 0; } } if (c.base.fx && c.base.fx.static) for (const o of c.base.fx.static) { if (o.op === 'handCostCond' && (!o.cond || checkCond(o.cond, side, c))) cost += o.amount || 0; } return Math.max(0, cost); } // ステージ/ターン中/盤面提供の手札プレイコスト軽減＋自身の条件付き手札コスト（P-120/PRB02-014/ST23-002）
+    function effCost(side, c) { let cost = c.base.cost || 0; const m = c.base.costMod; if (m && checkCond(m.cond, side, G.players[side].leader)) cost += m.amount; const P = G.players[side]; const stg = P.stage; if (stg && !isNegated(stg) && stg.base.fx && stg.base.fx.static) for (const o of stg.base.fx.static) { if (o.op === 'playCostReduce' && (!o.cond || checkCond(o.cond, side, stg)) && G.active === side && (c.base.cost || 0) >= (o.minCost || 0) && matchFilter(c, o.filter || {})) cost -= o.amount || 0; } const tr = P._turnPlayCostReduce; if (tr && tr.turn === G.turnSeq && (c.base.cost || 0) >= (tr.minCost || 0) && matchFilter(c, tr.filter || {})) cost -= tr.amount || 0; for (const src of [P.leader, ...P.chars]) { if (!src || isNegated(src) || !src.base.fx || !src.base.fx.static) continue; for (const o of src.base.fx.static) { if (o.op === 'eventCostReduce' && matchFilter(c, o.filter || {})) cost -= o.amount || 0; } } if (c.base.fx && c.base.fx.static) for (const o of c.base.fx.static) { if (o.op === 'handCostCond' && (!o.cond || checkCond(o.cond, side, c))) cost += o.amount || 0; } return Math.max(0, cost); } // ステージ/ターン中/盤面提供の手札プレイコスト軽減＋自身の条件付き手札コスト（P-120/PRB02-014/ST23-002）
 
     function findCard(uid) {
       for (const s of ['me', 'cpu']) {
@@ -201,11 +201,20 @@
     //   ② 相手キャラを対象にする効果(パワー減/KO/レスト/バウンス)なのに相手キャラが0なら使わない。
     //   ③ ★相手キャラへのパワー減(お玉の-2000等)は「弱体化が役立つ」時だけ使う＝相手ブロッカーがいる or
     //      自分のアタック力(最大アタッカー+付与見込みドン)で「-N後にKO可能になる相手」がいる時のみ。無意味な-2000を撃たない。
+    // 先頭のopが「CPUは使わない(cpuSkip)」「CPUの発動条件(cpuCond)不成立」「まとめ払い(payCosts)を払えない」なら、使っても何も起きない
+    function cpuHeadBlocked(side, c, head, spentDon) {
+      if (!head) return false;
+      if (head.cpuSkip) return true;
+      if (head.cpuCond && !checkCond(head.cpuCond, side, c)) return true;
+      if (head.op === 'payCosts' && !payCostsPayable(side, c, head.costs, spentDon)) return true;
+      return false;
+    }
     function actWorthUsing(side, c) {
       const fx = c.base.fx && c.base.fx.act && c.base.fx.act.fx;
       if (!fx || !fx.length) return false;
       const first = fx[0];
       if (first.op === 'cond' && first.check && !checkCond(first.check, side, c)) return false;
+      { const head = (first.op === 'cond' && Array.isArray(first.then) && first.then[0]) || first; if (cpuHeadBlocked(side, c, head)) return false; } // CPUが使わないコスト・払えないコストの起動は選ばない
       // ④ ★E53: 先頭がコスト支払いop（then持ち）で中身が単一のcondに包まれている起動（ミホークL OP14-020
       //   「カード1枚レスト→コスト5以上のキャラがいる場合ドン3アクティブ」等）は、cond不成立だとコストだけ
       //   払って何も起きない＝純損。実対戦の人間は条件成立ターンからしか使わなかった（heur2部品 'actgate'）。
@@ -288,6 +297,7 @@
     // 両用(main/counter)イベントは守りに残す。緊急の除去価値が高い時だけ main を使う（指摘1対策）
     function cpuShouldPlayEvent(side, c, plan) {
       if (e57On(side, 'evgate') && !eventMainUsable(side, c)) return false; // ★E57: 払えないコスト/不成立condのイベントを無駄撃ちしない
+      { const f0 = (c.base.fx.main && c.base.fx.main.fx && c.base.fx.main.fx[0]) || null; if (f0 && cpuHeadBlocked(side, c, (f0.op === 'cond' && Array.isArray(f0.then) && f0.then[0]) || f0, effCost(side, c))) return false; }
       if (!eventWorth(side, c)) return false;
       const mfx = (c.base.fx.main && c.base.fx.main.fx) || [];
       const isRemovalMain = mfx.some(o => ['ko', 'bounce', 'deckBottom', 'restChar', 'koZero', 'lock'].includes(o.op));
@@ -522,6 +532,7 @@
       // 先頭が cond: 不成立ならプレイしても何も起きない（リーダー起動の同型判定は actgate 手前で常時実施済み）
       if (first.op === 'cond' && first.check && !checkCond(first.check, side, c)) return false;
       const evCost = effCost(side, c); // イベント自体のプレイコストを支払った後の残ドンで内部コストを払う
+      { const head = (first.op === 'cond' && Array.isArray(first.then) && first.then[0]) || first; if (cpuHeadBlocked(side, c, head, evCost)) return false; }
       if (first.op === 'restDonCost' && P.don.active - evCost < (first.n || 1)) return false;
       if (first.op === 'donMinus') { // 「ドン‼-N」は付与ドン込みでどこからでも戻せる（returnDonChooseと同じ母集団。プレイコスト支払いはレスト化＝総ドン不変）
         const att = [P.leader, P.stage, ...P.chars].reduce((s, x) => s + ((x && x.attachedDon) || 0), 0);
