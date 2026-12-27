@@ -1,10 +1,10 @@
-// アカウントごとの設定（効果音/BGMのON/OFF・音量・曲）。
+// アカウントごとの設定（効果音/BGMのON/OFF・音量・曲・盤面の3D表示）。
 // GET  /api/settings — ログインユーザーの設定（未保存なら既定値）
 // PUT  /api/settings — 設定を保存（全フィールド送信・サーバで検証して上書き）
 import { json } from '../_lib/respond.js';
 
 const TRACKS = new Set(['random', 'adventure', 'battle', 'casual', 'wafu']);
-const DEFAULTS = { muted: false, bgmOn: true, bgmVolume: 0.4, bgmTrack: 'adventure' };
+const DEFAULTS = { muted: false, bgmOn: true, bgmVolume: 0.4, bgmTrack: 'adventure', view3d: false };
 
 export const onRequestGet = async ({ env, data }) => {
   if (!data.user) return json({ error: 'unauthorized' }, 401);
@@ -34,6 +34,7 @@ function sanitize(s) {
     bgmOn: !!(s && s.bgmOn),
     bgmVolume: Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : DEFAULTS.bgmVolume,
     bgmTrack: s && TRACKS.has(s.bgmTrack) ? s.bgmTrack : DEFAULTS.bgmTrack,
+    view3d: !!(s && s.view3d),
   };
 }
 function safeParse(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }

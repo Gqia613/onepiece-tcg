@@ -60,7 +60,7 @@ npm run d1:remote  # 本番 D1 へ schema.sql 適用
 ## 2. デプロイ・本番環境（詳細は DEPLOY.md）
 
 - 本番: **https://opcg-sim.pages.dev**（Cloudflare Pages・プロジェクト名 `opcg-sim`）
-- GitHub 連携済み＝ **main へ push すると自動ビルド・デプロイ**。手動デプロイは `npm run build && npx wrangler pages deploy dist --project-name opcg-sim`
+- **main へ push しても本番には反映されない**（2026-12-27 に確認。GitHub 側で動くのは GitHub Pages だけ）。本番への反映は手動で `npm run build && npx wrangler pages deploy dist --project-name opcg-sim`（ログイン切れなら本人が `npx wrangler login`）。反映後は本番の `assets/index-*.js` が `dist/index.html` と同じか確かめる
 - D1 テーブル: users / decks / ai_usage / login_attempts（`schema.sql`。database_id は `wrangler.toml`）
 - シークレット/バインディング: `DB`(D1)・`JWT_SECRET`・`INVITE_CODE`（招待コード登録ゲート。**未設定だと新規登録が閉じる**）・`ANTHROPIC_API_KEY`/`ANTHROPIC_VERSION`・`AICACHE`(KV)。ローカルは `.dev.vars`
 - AI プロキシ（functions/api/ai.js）には日次上限 `DAILY_LIMIT=1000` がある
@@ -77,6 +77,8 @@ npm run d1:remote  # 本番 D1 へ schema.sql 適用
 - **1人回し（`/battle?solo=1`）**: CPU戦と同じ画面のまま、相手ターンも自分で操作するモード。実体は `startGame({cpuHuman:true})`（両席とも人間）＋ `netStore.solo` で **mySeat を手番側の席へ自動追従**（`components/battle/SoloSeat.tsx`）。**mySeat がオフラインでも動く**ので、席を跨ぐ表示（ラベル/勝敗）は `solo ? 'me' : mySeat` の固定席で出す。
 - **一手戻す**（CPU戦・1人回しだけ）: 人間の入力の直前に `markUndoPoint(engine)`（`src/net/undo.ts`）で盤面と乱数を控える。人間の入力を増やしたら、`recordCpuInput` の直前に同じ呼び出しを足す。
 - **CPU戦のリプレイ**: `src/engine/frames.ts` が、ログが1つ出るごとに盤面の差分を記録する（エンジンが「盤面を変える → ログを出す」の順で動く前提。新しい効果もこの順で書く）。再生は記録を並べるだけで、エンジンは動かさない（`src/net/frameReplay.ts`）。G に画面と関係ない値を足したら `SKIP_G` に入れる。
+- **盤面の3D表示**（メニューの「盤面: 2D／3D」・アカウントに保存）: 見た目だけで、CSS は `src/extras.css` の「3D 表示」。傾けるのは `.tabletop` だけ。`.felt` を傾けると、`.felt` 基準で座標を出している演出（攻撃線・ドロー等）がずれる。盤面のカードに影を足すときは `box-shadow` を直接上書きせず `--elev-1` を変える（選択や攻撃の光が消えるため）。高さ480px未満の画面では2Dで出す。
+- **対戦ログ**（盤面の右・横幅1000px以下では出さない）: `src/components/battle/LogPanel.tsx`。見せ方は `src/engine/logView.ts` で決め、相手だけが知っているカード名（デッキの上を見た・裏向きでライフに置いた など）は `PRIVATE` で伏せる。エンジンに「見るだけ」「裏向き」のログを足したら `PRIVATE` にも足す。ログは名前が混ざるので HTML として描画しない（`dangerouslySetInnerHTML` 禁止）。
 - **禁止・制限カード**: `src/engine/banlist.ts` に手で写している。公式の改定のたびに更新する（警告だけで、保存や対戦は止めない）。
 - **オンライン対戦（ロックステップ）を壊さないための不変条件**: ①ゲーム結果に効く乱数は必ず `rng()`（Math.random は演出専用） ②人間/CPU の分岐は `isCPU` のみ ③エンジンのプロンプトには `side`（決定者の席）を付ける ④UI専用の確認は `local:true` ⑤G に非対称なフィールドを足すときは `hashGameState` の `_HASH_SKIP`（engine/src/70-ai.js）を確認。回帰は `tests/lockstep.test.ts`（2エンジン並走のhash一致）が検出する。
 - PM・実験の一次資料は **`engine/docs/pm/`**（experiments.md＝実験台帳・current-status.md）と **`engine/docs/ai-design.md`**。ルート直下の `docs/` は web UI 仕様（phase3-ui-spec.md 等）。

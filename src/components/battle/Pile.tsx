@@ -26,7 +26,7 @@ export function Pile({ side, kind }: { side: Side; kind: 'deck' | 'dondeck' | 't
     // 元 deckBlock: ga-deck > pile cardback
     return (
       <div className="zone-side ga-deck">
-        <div className="pile cardback">
+        <div className="pile cardback" style={{ ['--n' as any]: P.deck.length }}>
           <span className={'pc' + (P.deck.length <= 2 ? ' crit' : P.deck.length <= 5 ? ' warn' : '')}>{P.deck.length}</span>
         </div>
       </div>
@@ -38,7 +38,7 @@ export function Pile({ side, kind }: { side: Side; kind: 'deck' | 'dondeck' | 't
     const donLeft = P.donMax - (P.don.active + P.don.rested + attachedSum(P));
     return (
       <div className="zone-side ga-dondeck">
-        <div className="pile donp">
+        <div className="pile donp" style={{ ['--n' as any]: donLeft }}>
           <span className="pc">{donLeft}</span>
         </div>
       </div>

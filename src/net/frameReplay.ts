@@ -40,7 +40,9 @@ function show(i: number): void {
   const logs = data.frames.frames[idx].l || [];
   const last = idx === total - 1;
   const w = data.winner;
-  useEngineStore.setState({ atk: atk as any, hover: null, fxQueue: [], trigger: null, lethal: null });
+  // ログ欄には、いま見せている手までの分を出す
+  const shown = data.frames.frames.slice(0, idx + 1).flatMap((f) => (f.l || []).map(([cls, html]) => ({ cls, html })));
+  useEngineStore.setState({ atk: atk as any, hover: null, fxQueue: [], trigger: null, lethal: null, logs: shown });
   useFrameReplay.setState({
     idx,
     text: logs.map((l) => l[1]).join('　'),
@@ -110,6 +112,7 @@ export function stopFrameReplay(): void {
   net.setNames(null);
   net.setMySeat('me');
   es.setAtk(null);
+  useEngineStore.setState({ logs: [] });
   try { es.engine?.backToSelect?.(); } catch { /* ignore */ }
   es.setEnd(null);
   es.bump();

@@ -49,7 +49,7 @@ import { api } from './api/client';
 // 変更は「操作ハンドラ」からのみ呼ぶ（ロード時の setter 直接適用では呼ばない＝保存し返さない）。
 function persistSettings() {
   const s = useEngineStore.getState();
-  api.saveSettings({ muted: s.muted, bgmOn: s.bgmOn, bgmVolume: s.bgmVolume, bgmTrack: s.bgmTrack }).catch(() => { /* オフライン等は無視 */ });
+  api.saveSettings({ muted: s.muted, bgmOn: s.bgmOn, bgmVolume: s.bgmVolume, bgmTrack: s.bgmTrack, view3d: s.view3d }).catch(() => { /* オフライン等は無視 */ });
 }
 let _saveTimer: ReturnType<typeof setTimeout> | null = null;
 function persistSettingsDebounced() {
@@ -131,6 +131,7 @@ function Shell({ username, logout }: { username: string; logout: () => void }) {
   const bgmVolume = useEngineStore((s) => s.bgmVolume);
   const setBgmVolume = useEngineStore((s) => s.setBgmVolume);
   const bgmTrack = useEngineStore((s) => s.bgmTrack);
+  const view3d = useEngineStore((s) => s.view3d);
   const setBgmTrack = useEngineStore((s) => s.setBgmTrack);
   const end = useEngineStore((s) => s.end);
   const version = useEngineStore((s) => s.version); // 盤面状態の購読（inGame 判定）
@@ -289,6 +290,9 @@ function Shell({ username, logout }: { username: string; logout: () => void }) {
             <button className="ham-item" style={hamItem} onClick={() => go('/proxy')}>
               <Icon.printer size={15} />プロキシ印刷
             </button>
+            <button className="ham-item" style={hamItem} aria-pressed={view3d} onClick={() => { useEngineStore.getState().setView3d(!view3d); persistSettings(); }}>
+              <Icon.table size={15} />盤面: {view3d ? '3D' : '2D'}
+            </button>
             <button className="ham-item" style={hamItem} onClick={() => { toggleMute(); }}>
               {muted ? <><Icon.volumeMute size={15} />効果音 OFF</> : <><Icon.volume size={15} />効果音 ON</>}
             </button>
@@ -409,6 +413,7 @@ export default function App() {
       st.setBgmOn(!!settings.bgmOn);
       if (typeof settings.bgmVolume === 'number') st.setBgmVolume(settings.bgmVolume);
       if (settings.bgmTrack) st.setBgmTrack(settings.bgmTrack as any);
+      st.setView3d(!!settings.view3d);
     }).catch(() => { /* 未ログイン/オフライン等は既定値のまま */ });
     return () => { alive = false; };
   }, [user]);

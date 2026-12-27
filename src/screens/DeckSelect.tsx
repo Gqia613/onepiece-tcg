@@ -187,6 +187,7 @@ export default function DeckSelect() {
     // 進行中の対戦が残っていたら破棄してから開始（/battle へ直接来た場合の保険）
     if (e.G.inGame) { try { e.backToSelect?.(); } catch { /* ignore */ } }
     clearUndo(); // 前の対戦へは戻さない
+    useEngineStore.setState({ logs: [] }); // 前の対戦のログを残さない
     // モード確定: 1人回しは両席とも人間（CPU AI を一切走らせない）＝盤面の席は手番側へ追従する。
     const net = useNetStore.getState();
     net.setSolo(solo);

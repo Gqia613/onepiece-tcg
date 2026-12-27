@@ -19,12 +19,13 @@ interface EngineStore {
   bgmOn: boolean; // BGM再生ON/OFF（SEとは独立）
   bgmVolume: number; // BGM音量 0..1
   bgmTrack: 'random' | 'adventure' | 'battle' | 'casual' | 'wafu'; // 曲選択（randomは対戦ごとに抽選）
+  view3d: boolean; // 盤面を斜めから見たテーブルとして表示する（見た目だけ・アカウントに保存）
   hover: Card | null; // ホバー中のカード（効果プレビュー用。専用スライス＝盤面は再描画しない）
   builderOpen: boolean; // デッキ作成画面の表示
   builderDeck: Deck | null; // ビルダーの初期値に使うデッキ（編集/コピー元。新規作成時は null）
   zoomCard: { no: string; name: string } | null; // カード大写し（長押し=盤面/選択肢、タップ=マリガン）
   trashModal: Side | null; // トラッシュ閲覧モーダル
-  logs: Array<{ cls: string; html: string }>;
+  logs: Array<{ cls: string; html: string }>; // この対戦のログ（盤面右のログ欄に出す。長い対戦でも1局分は残る数だけ持つ）
   bump: () => void;
   setHover: (c: Card | null) => void;
   setBuilderOpen: (b: boolean, deck?: Deck | null) => void;
@@ -44,6 +45,7 @@ interface EngineStore {
   setBgmOn: (on: boolean) => void;
   setBgmVolume: (v: number) => void;
   setBgmTrack: (t: EngineStore['bgmTrack']) => void;
+  setView3d: (on: boolean) => void;
   pushLog: (l: { cls: string; html: string }) => void;
   initEngine: () => EngineAPI;
   // オンライン対戦用: エンジンを作り直す（uid採番・rngを初期状態に揃える）。customDecks は引き継ぐ。
@@ -66,6 +68,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   bgmOn: true,
   bgmVolume: 0.4,
   bgmTrack: 'adventure',
+  view3d: false,
   hover: null,
   builderOpen: false,
   builderDeck: null,
@@ -91,7 +94,8 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   setBgmOn: (on) => set({ bgmOn: on }),
   setBgmVolume: (v) => set({ bgmVolume: Math.max(0, Math.min(1, v)) }),
   setBgmTrack: (t) => set({ bgmTrack: t }),
-  pushLog: (l) => set((s) => ({ logs: [...s.logs.slice(-200), l] })),
+  setView3d: (on) => set({ view3d: on }),
+  pushLog: (l) => set((s) => ({ logs: [...s.logs.slice(-999), l] })),
   initEngine: () => {
     const existing = get().engine;
     if (existing) return existing;

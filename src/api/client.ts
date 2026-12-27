@@ -30,7 +30,7 @@ export type CpuMatchRow = {
   id: number; leader: string; cpu_leader: string; winner: 'host' | 'guest' | 'draw';
   reason: string | null; turns: number | null; created_at: string; has_replay?: number;
 };
-export type UserSettings = { muted: boolean; bgmOn: boolean; bgmVolume: number; bgmTrack: string };
+export type UserSettings = { muted: boolean; bgmOn: boolean; bgmVolume: number; bgmTrack: string; view3d?: boolean };
 
 export const api = {
   me: () => req<{ user: User | null }>('/api/me'),

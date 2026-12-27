@@ -5,12 +5,14 @@ import { useNetStore } from '../state/netStore';
 import { Side } from '../components/battle/Side';
 import { Hand } from '../components/battle/Hand';
 import { Controls } from '../components/battle/Controls';
+import { LogPanel } from '../components/battle/LogPanel';
 import { FrameReplayBar } from '../components/battle/FrameReplayBar';
 
 export default function Battle() {
   const engine = useEngineStore((s) => s.engine);
   const pick = useEngineStore((s) => s.pick);
   const mySeat = useNetStore((s) => s.mySeat);
+  const view3d = useEngineStore((s) => s.view3d);
   useEngineStore((s) => s.version); // 再描画トリガ
   if (!engine) return null;
   const G = engine.G;
@@ -21,6 +23,7 @@ export default function Battle() {
   const pinch = !!(G.inGame && !G.winner && G.players?.[mySeat]?.life && G.players[mySeat].life.length <= 1);
   const feltCls =
     'felt' +
+    (view3d ? ' v3d' : '') + // 斜めから見たテーブル表示（見た目だけ。CSS は extras.css）
     (myPick ? ' picking' : '') +
     (G.attackSel ? ' selecting' : '') +
     (pinch ? ' pinch' : '') + // 残ライフ1以下＝画面縁が赤く明滅（緊張の可視化）
@@ -29,13 +32,19 @@ export default function Battle() {
   return (
     <div id="board">
       <div className={feltCls}>
-        <Side side={oppSeat} />
-        <div className="midline"><span className="vs">VS</span></div>
-        <Side side={mySeat} />
+        {/* 3D 表示で傾けるのはこの板だけ。.felt を傾けると、.felt 基準で座標を出している演出（攻撃線・ドロー等）がずれる */}
+        <div className="tablestage">
+          <div className="tabletop">
+            <Side side={oppSeat} />
+            <div className="midline"><span className="vs">VS</span></div>
+            <Side side={mySeat} />
+          </div>
+        </div>
         <Hand />
         <Controls />
         <FrameReplayBar />
       </div>
+      <LogPanel />
     </div>
   );
 }
