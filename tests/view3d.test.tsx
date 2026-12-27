@@ -59,7 +59,7 @@ describe('設定の保存', () => {
     const base = { muted: false, bgmOn: true, bgmVolume: 0.4, bgmTrack: 'battle' };
     await onRequestPut(ctx(DB, { ...base, view3d: true }));
     const s = (await (await onRequestGet(ctx(DB))).json()).settings;
-    expect(s).toEqual({ ...base, view3d: true });
+    expect(s).toEqual({ ...base, view3d: true, battleFx: true });
     await onRequestPut(ctx(DB, base));
     expect((await (await onRequestGet(ctx(DB))).json()).settings.view3d).toBe(false);
   });

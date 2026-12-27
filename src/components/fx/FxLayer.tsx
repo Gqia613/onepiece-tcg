@@ -33,7 +33,7 @@ export function FxLayer() {
       if (seen.current.has(f.id)) continue;
       if (f.type === 'float') {
         seen.current.add(f.id);
-        const { x, y } = locate(f.uid);
+        const { x, y } = locate(f.uid, f.kind === 'ko' || f.kind === 'life');
         setFloats((cur) => [...cur, { id: f.id, uid: f.uid, text: f.text, kind: f.kind, x, y }]);
         removeFx(f.id);
       } else if (f.type === 'fxnote') {
@@ -57,8 +57,9 @@ export function FxLayer() {
         {floats.map((f) => (
           <motion.div
             key={f.id}
-            initial={{ opacity: 0, y: 6, scale: 0.8 }}
-            animate={{ opacity: [0, 1, 1, 0], y: -46 }}
+            className={f.kind === 'ko' || f.kind === 'life' ? 'float-' + f.kind : undefined}
+            initial={{ opacity: 0, y: 6, scale: f.kind === 'ko' ? 1.9 : 0.8 }}
+            animate={{ opacity: [0, 1, 1, 0], y: f.kind === 'ko' || f.kind === 'life' ? -18 : -46, ...(f.kind === 'ko' ? { scale: 1 } : {}) }}
             exit={{ opacity: 0 }}
             transition={{ duration: 1, ease: 'easeOut', times: [0, 0.25, 0.7, 1] }}
             onAnimationComplete={() => setFloats((cur) => cur.filter((x) => x.id !== f.id))}
@@ -66,7 +67,7 @@ export function FxLayer() {
               position: 'fixed',
               left: f.x,
               top: f.y,
-              transform: 'translateX(-50%)',
+              x: '-50%', // transform に直接書くと framer の y/scale に上書きされて中央からずれる
               zIndex: 9100,
               pointerEvents: 'none',
               fontFamily: '"Bebas Neue"',
@@ -149,11 +150,11 @@ function NoteTimer({ id, side, onDone }: { id: number; side: 'me' | 'cpu'; onDon
 }
 
 // data-uid からカードの画面座標（上端中央付近）を得る。見つからなければ画面中央寄りで出す。
-function locate(uid: number): { x: number; y: number } {
+function locate(uid: number, center = false): { x: number; y: number } {
   const el = typeof document !== 'undefined' ? document.querySelector('[data-uid="' + uid + '"]') : null;
   if (el) {
     const r = (el as HTMLElement).getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + 6 };
+    return { x: r.left + r.width / 2, y: r.top + (center ? r.height / 2 - 14 : 6) };
   }
   // フォールバック: 画面中央やや上。
   const w = typeof window !== 'undefined' ? window.innerWidth : 800;

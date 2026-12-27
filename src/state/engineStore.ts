@@ -20,6 +20,7 @@ interface EngineStore {
   bgmVolume: number; // BGM音量 0..1
   bgmTrack: 'random' | 'adventure' | 'battle' | 'casual' | 'wafu'; // 曲選択（randomは対戦ごとに抽選）
   view3d: boolean; // 盤面を斜めから見たテーブルとして表示する（見た目だけ・アカウントに保存）
+  battleFx: boolean; // 登場・アタック・KOのカード演出（OFF なら以前の控えめな動き・アカウントに保存）
   hover: Card | null; // ホバー中のカード（効果プレビュー用。専用スライス＝盤面は再描画しない）
   builderOpen: boolean; // デッキ作成画面の表示
   builderDeck: Deck | null; // ビルダーの初期値に使うデッキ（編集/コピー元。新規作成時は null）
@@ -46,6 +47,7 @@ interface EngineStore {
   setBgmVolume: (v: number) => void;
   setBgmTrack: (t: EngineStore['bgmTrack']) => void;
   setView3d: (on: boolean) => void;
+  setBattleFx: (on: boolean) => void;
   pushLog: (l: { cls: string; html: string }) => void;
   initEngine: () => EngineAPI;
   // オンライン対戦用: エンジンを作り直す（uid採番・rngを初期状態に揃える）。customDecks は引き継ぐ。
@@ -69,6 +71,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   bgmVolume: 0.4,
   bgmTrack: 'adventure',
   view3d: false,
+  battleFx: true,
   hover: null,
   builderOpen: false,
   builderDeck: null,
@@ -95,6 +98,7 @@ export const useEngineStore = create<EngineStore>((set, get) => ({
   setBgmVolume: (v) => set({ bgmVolume: Math.max(0, Math.min(1, v)) }),
   setBgmTrack: (t) => set({ bgmTrack: t }),
   setView3d: (on) => set({ view3d: on }),
+  setBattleFx: (on) => set({ battleFx: on }),
   pushLog: (l) => set((s) => ({ logs: [...s.logs.slice(-999), l] })),
   initEngine: () => {
     const existing = get().engine;

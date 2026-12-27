@@ -5,12 +5,14 @@ import type { Card, PromptState, PickState, FxEvent, AtkState, EndState, Trigger
 import { playSfx, setAudioMuted, buzz } from '../audio';
 import { RARITY } from './rarity';
 import { useNetStore } from '../state/netStore';
+import { boardFxReady, onBoard, summonFx, aimFx, clashFx, splitFx, CLASH_MS, LAND_MS, type Outcome } from '../components/fx/boardFx';
 
 // 必要最小の store 面（zustand の useEngineStore が構造的に満たす）
 export interface AdapterStoreApi {
   getState: () => {
     engine: any;
     muted: boolean;
+    battleFx?: boolean; // カード演出の ON/OFF（未指定は ON）
     prompt: PromptState | null; // staleness ガード用（現行プロンプトの照合）
     pick: PickState | null;
     bump: () => void;
@@ -40,10 +42,10 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
   };
   const realSetTimeout = (cb: () => void, ms: number) =>
     typeof globalThis.setTimeout === 'function' ? globalThis.setTimeout(cb, ms) : cb();
-  const raf: (cb: () => void) => void =
-    typeof globalThis.requestAnimationFrame === 'function'
-      ? (cb) => { (globalThis as any).requestAnimationFrame(cb); }
-      : (cb) => realSetTimeout(cb, 16);
+  const raf = (cb: () => void): void => {
+    const r = (globalThis as any).requestAnimationFrame; // 呼ぶたびに確かめる（画面の片付け後に残りが走ることがある）
+    if (typeof r === 'function') r.call(globalThis, cb); else realSetTimeout(cb, 16);
+  };
   let rafPending = false; // 同フレーム内の複数 render() を1回の再描画に集約（チラつき防止）
 
   // ---- 盤面演出（元 src/40-ui-render.js の spawnAt/drawFly/donFly/shakeScreen/drawAtkLine を実DOMへ移植） ----
@@ -71,13 +73,34 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
     return null;
   };
 
+  // ---- カード演出（components/fx/boardFx.ts）へのつなぎ ----
+  // アタックは「宣言 → ブロック・カウンター → パワー比較 → 結果」と進む。突進は結果が決まった瞬間に出すため、
+  // パワー比較のログ（パワー X vs Y）を合図に控えておき、次に来る結果のフックで何が起きたかを見分ける。
+  //   リーダーの dmg＝命中 / 対象の shake＝KO / GUARD＝防いだ / どれも来ずにアタック表示が消えた＝身代わり等で残った
+  // エンジンの待ち時間は変えられないので、当たる瞬間（CLASH_MS 後）まで音・数字・揺れのほうを遅らせて合わせる。
+  const fxOn = () => S().battleFx !== false && boardFxReady();
+  let clash: { from: number; to: number } | null = null;
+  let hitAt = 0;
+  const atHit = (cb: () => void) => { const ms = hitAt - Date.now(); if (ms > 0) realSetTimeout(cb, ms); else cb(); };
+  const runClash = (outcome: Outcome) => {
+    const c = clash; clash = null;
+    if (!c || !fxOn() || !clashFx(c.from, c.to, outcome)) return;
+    hitAt = Date.now() + CLASH_MS;
+    clearAtkLine();
+  };
+  const pushFloat = (uid: number, text: string, kind?: string) => S().pushFx({ type: 'float', id: ++fxId, uid, text, kind });
+
   // カード位置にエフェクト（burst=KO粒子 / slash=斬撃 / ring=登場波紋 / spark=ドン輝き）
   const spawnAt = (uid: number, kind: string) => {
     if (sim()) return;
+    const fancy = fxOn();
+    if (fancy && kind === 'burst') { atHit(() => { if (splitFx(uid)) pushFloat(uid, 'K.O.!', 'ko'); }); return; }
+    if (fancy && kind === 'slash') { atHit(() => drawAt(uid, kind)); return; }
     // 登場リングはレア度で昇格: SR=金リング+専用SE / SEC・SP=金リング+ミニカットイン+専用SE。
     // エンジンのフック呼び出し（spawnAt(uid,'ring')）は不変＝アダプタ側だけの演出勾配。
     if (kind === 'ring') {
       const c = cardByUid(uid);
+      const base = kind;
       const r = c ? RARITY[c.no] || RARITY[String(c.no).replace(/_r\d+$/, '')] : undefined;
       if (r === 'SEC' || r === 'SP') {
         kind = 'ringsr';
@@ -87,7 +110,16 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
         kind = 'ringsr';
         if (!S().muted) playSfx('summonRare');
       }
+      if (fancy) {
+        const big = kind !== base || (c?.base?.cost || 0) >= 7;
+        // 手札から出した直後は、同じ uid の札がまだ手札側に残っている。盤面に出るまで待つ
+        whenReady(() => onBoard(uid), () => { summonFx(uid, { color: c?.base?.color?.[0], big }); }, 12);
+        return;
+      }
     }
+    drawAt(uid, kind);
+  };
+  const drawAt = (uid: number, kind: string) => {
     whenReady(() => byUid(uid) && felt(), () => {
       const f = felt(), el = byUid(uid); if (!f || !el) return;
       const fr = f.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -147,9 +179,11 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
   // 画面シェイク（リーダー被弾など重い一撃）
   const shakeScreen = () => {
     if (sim()) return;
-    const f = felt(); if (!f) return;
-    f.classList.remove('quake'); void f.offsetWidth; f.classList.add('quake');
-    realSetTimeout(() => { const g = felt(); if (g) g.classList.remove('quake'); }, 480);
+    atHit(() => {
+      const f = felt(); if (!f) return;
+      f.classList.remove('quake'); void f.offsetWidth; f.classList.add('quake');
+      realSetTimeout(() => { const g = felt(); if (g) g.classList.remove('quake'); }, 480);
+    });
   };
 
   // 攻撃ライン（アタッカー→対象を結ぶ光の線）。宣言時に引き、解除時に消す。
@@ -196,13 +230,32 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
     // ★log/flog も _sim ガード必須: 探索ロールアウト中の pushLog は store 購読を同期発火させ、
     //   一時的な G.winner を購読者（cpuRecorder等）が実終局と誤検知する（cpu_matches 38/39件がdraw化した実バグ）。
     log: (cls, html) => { if (sim()) return; S().pushLog({ cls, html }); },
-    flog: (side, text) => { if (sim()) return; S().pushLog({ cls: side, html: text }); },
+    flog: (side, text) => {
+      if (sim()) return;
+      S().pushLog({ cls: side, html: text });
+      const g = S().engine?.G;
+      if (g && g._atkFrom && g._atkTo && /^パワー \S+ vs \S+$/.test(text)) clash = { from: g._atkFrom, to: g._atkTo };
+    },
     toast: (text) => { if (sim()) return; S().pushFx({ type: 'toast', id: ++fxId, text }); },
     // 公開カードの大写し（サーチで手札に加えた／イベント・カウンター発動）。盤面に残らないカードは
     // 何が起きたか分からないため、一枚だけ短く見せる。演出専用＝G には触れない。
     cardReveal: (side, no, name, label, kind) => { if (sim()) return; S().pushFx({ type: 'reveal', id: ++fxId, side, no, name, label, kind: kind || 'hand' }); },
-    floatOn: (uid, text, kind) => { if (sim()) return; S().pushFx({ type: 'float', id: ++fxId, uid, text, kind }); },
-    animClass: (uid, cls) => { if (sim()) return; S().pushFx({ type: 'anim', id: ++fxId, uid, cls }); },
+    floatOn: (uid, text, kind) => {
+      if (sim()) return;
+      if (text === 'GUARD') runClash('guard');
+      if (text === '-1' && kind === 'dmg' && fxOn()) atHit(() => pushFloat(uid, '−1 LIFE', 'life'));
+      else atHit(() => pushFloat(uid, text, kind));
+    },
+    animClass: (uid, cls) => {
+      if (sim()) return;
+      if (fxOn()) {
+        if (cls.indexOf('lunge') === 0) { aimFx(uid); return; }      // 宣言では狙いをつけるだけ（浮かせるのは Card.tsx）
+        if (cls === 'enter' || cls === 'ko') return;                 // 登場と KO は spawnAt 側で描く
+        if (cls === 'shake' && clash && clash.to === uid) { runClash('ko'); return; }
+        if (cls === 'dmg') runClash('leader');
+      }
+      atHit(() => S().pushFx({ type: 'anim', id: ++fxId, uid, cls }));
+    },
     showFxNote: (side, label, name, no) => { if (sim()) return; S().pushFx({ type: 'fxnote', id: ++fxId, side, label, name, no }); },
     fxNote: (side, label, name, no) => {
       if (sim()) return Promise.resolve();
@@ -238,11 +291,13 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
       if (sim()) return;
       // 元 showAtkAnnounce(40-ui-render.js) は G._atkFrom/_atkTo を設定する（盤面カードの枠グロー用）。
       const g = S().engine?.G;
+      clash = null;
       if (g) { g._atkFrom = attacker ? attacker.uid : null; g._atkTo = target ? target.uid : null; }
       S().setAtk({ aSide, attacker, target, phase: 'declare' });
       drawAtkLine(); // アタッカー→対象を結ぶ光の線（元は render() 毎に再描画・web は宣言/解除で管理）
     },
     clearAtkAnnounce: () => {
+      if (!sim()) runClash('hit');
       const g = S().engine?.G;
       if (g) { g._atkFrom = null; g._atkTo = null; } // 元同様に必ず解除（残留グロー防止）
       clearAtkLine();
@@ -264,7 +319,10 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
       else if (name === 'ko') buzz(20);
       else if (name === 'trigger') buzz([20, 40, 60]);
       if (S().muted) return;
-      playSfx(name);
+      // 音はカードが着く・当たる瞬間に合わせる
+      if (name === 'summon' && fxOn()) realSetTimeout(() => playSfx(name), LAND_MS - 60);
+      else if (name === 'hit' || name === 'ko') atHit(() => playSfx(name));
+      else playSfx(name);
     },
 
     // 盤面演出フック（bootstrap の HOOKS で raw の同名関数へ差し替わる）。

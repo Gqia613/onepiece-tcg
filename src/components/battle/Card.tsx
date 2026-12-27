@@ -23,6 +23,7 @@ export function Card({ card, ctx }: { card: TCard; ctx: CardCtx }) {
   useEngineStore((s) => s.version); // 再描画トリガ
   const fxQueue = useEngineStore((s) => s.fxQueue);
   const removeFx = useEngineStore((s) => s.removeFx);
+  const battleFx = useEngineStore((s) => s.battleFx);
 
   const fx = useAnimationControls(); // 内側の一時アニメ用
   const [imgStage, setImgStage] = useState(0); // 0=weserv,1=raw,2=fallback
@@ -67,8 +68,8 @@ export function Card({ card, ctx }: { card: TCard; ctx: CardCtx }) {
         // カウンター発動: 青い防壁の発光（レビュー済みの内側レイヤ＝外側transformと競合しない）
         await fx.start({ filter: ['none', 'drop-shadow(0 0 14px #57c8ff) brightness(1.55) saturate(1.3)', 'none'], transition: { duration: 0.45 } });
       }
-    } catch { /* ignore */ }
-    fx.start({ x: 0, y: 0, scale: 1, filter: 'none', transition: { duration: 0.12 } });
+      fx.start({ x: 0, y: 0, scale: 1, filter: 'none', transition: { duration: 0.12 } });
+    } catch { /* 途中でカードが画面から消えた */ }
   }
 
   const classes = ['card'];
@@ -122,7 +123,7 @@ export function Card({ card, ctx }: { card: TCard; ctx: CardCtx }) {
       data-uid={card.uid}
       data-no={card.no}
       initial={{ opacity: 0, scale: 0.78, y: ctx === 'hand' ? 24 : 12, rotate: rot }}
-      animate={{ opacity: 1, scale: 1, y: 0, rotate: rot }}
+      animate={{ opacity: 1, scale: battleFx && glow === 'atk-active' ? 1.1 : 1, y: 0, rotate: rot }} // アタック中は結果が出るまで浮かせておく
       exit={{ opacity: 0, scale: 0.5, rotate: rot + 16 }}
       transition={{ type: 'spring', stiffness: 460, damping: 32 }}
       whileHover={ctx === 'hand' ? { y: -20, scale: 1.12, zIndex: 30, transition: { duration: 0.12 } } : undefined}

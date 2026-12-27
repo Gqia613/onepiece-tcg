@@ -39,6 +39,7 @@ export default function Battle() {
             <div className="midline"><span className="vs">VS</span></div>
             <Side side={mySeat} />
           </div>
+          <div className="fxstage" aria-hidden="true" />{/* カード演出の層（components/fx/boardFx.ts が中身を出し入れする） */}
         </div>
         <Hand />
         <Controls />
