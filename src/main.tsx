@@ -5,6 +5,7 @@ import App from './App';
 import './styles.css';
 import './battle.css';
 import './extras.css';
+import './landscape.css'; // 他の CSS を上書きするので最後
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

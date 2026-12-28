@@ -41,7 +41,7 @@ export function ReplayBar() {
   );
 
   return (
-    <div style={{
+    <div className="replaybar" style={{
       position: 'fixed', bottom: 8, left: '50%', transform: 'translateX(-50%)', zIndex: 210, // .endscreen(200)より前＝終局後も操作できる
       display: 'flex', alignItems: 'center', gap: 4, padding: '5px 8px', borderRadius: 12,
       maxWidth: 'calc(100vw - 8px)', flexWrap: 'nowrap', // ★常に一列（狭い画面でも改行しない）

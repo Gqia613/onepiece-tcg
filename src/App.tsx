@@ -269,7 +269,7 @@ function Shell({ username, logout }: { username: string; logout: () => void }) {
       {menuOpen ? (
         <>
           <div onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 70 }} />
-          <div style={{
+          <div className="menu-sheet" style={{
             position: 'fixed', top: 52, right: 8, zIndex: 71, minWidth: 180, padding: 6,
             background: 'linear-gradient(180deg, var(--ocean-800), var(--ocean-850))',
             border: '1px solid var(--gold-dim)', borderRadius: 10, boxShadow: '0 14px 36px #000b',

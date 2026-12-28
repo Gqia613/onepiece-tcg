@@ -36,7 +36,7 @@ export function TimeBar() {
 
   const oppSeat = mySeat === 'me' ? 'cpu' : 'me';
   return (
-    <div style={{ position: 'fixed', top: 56, left: 8, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 5, pointerEvents: 'none' }}>
+    <div className="timebar" style={{ position: 'fixed', top: 56, left: 8, zIndex: 60, display: 'flex', flexDirection: 'column', gap: 5, pointerEvents: 'none' }}>
       {clk.mode === 'official30' && clk.shared != null ? (
         chip('対戦残り', clk.shared, true)
       ) : clk.remain ? (

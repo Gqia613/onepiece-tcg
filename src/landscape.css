@@ -1,0 +1,194 @@
+/* スマホを横に持ったとき（低くて横に広い画面）の対戦画面。2D・3D 共通の置き場所だけを決める。
+   縦が足りないので、上のバーをなくして左右の帯に分け、盤は1人3段（キャラ／リーダー／ドン!!）を2段に詰める。
+     左の帯 = ターン表示・持ち時間・エモート ／ 中央 = 盤と手札 ／ 右の帯 = メニュー・ターン終了
+   3D の傾け方そのものは extras.css の「3D 表示」。ここでは角度と --cu（カード幅）だけを差し替える。
+   他の CSS を上書きするので、読み込みは最後（main.tsx）。 */
+@media (orientation: landscape) and (max-height: 479.98px) {
+  :root {
+    --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px);
+    --lrail: 88px; /* 左右の帯の幅（ノッチの分は別に足す） */
+  }
+
+  /* ---- 上のバーを左右の帯へ ---- */
+  .topbar.inplay { display: contents; }
+  .topbar.inplay::after, .topbar.inplay .logo, .topbar.inplay .spacer { display: none; }
+  .topbar.inplay ~ #screen { inset: 0; }
+  .topbar:not(.inplay) { padding-left: calc(var(--sl) + 10px); padding-right: calc(var(--sr) + 10px); }
+  .topbar:not(.inplay) ~ #screen { left: var(--sl); right: var(--sr); } /* 対戦以外の画面もノッチを避ける */
+  .home-wrap { justify-content: flex-start; gap: 16px; padding-top: 16px; } /* 中央寄せのままだと上端が切れ、スクロールしても届かない */
+  .topbar.inplay .turnpill {
+    position: fixed; z-index: 40; left: calc(var(--sl) + 6px); top: 8px; width: calc(var(--lrail) - 12px); box-sizing: border-box;
+    flex-direction: column; gap: 5px; padding: 8px 4px; border-radius: 12px; text-align: center; background: rgba(4, 10, 19, .72);
+  }
+  .topbar.inplay .turnpill .phase-tag { min-width: 0; font-size: 11.5px; letter-spacing: 0; white-space: nowrap; }
+  .topbar.inplay .turnpill .tp-first { font-size: 10px !important; padding: 1px 6px !important; white-space: nowrap; }
+  .topbar.inplay .tp-steps { display: inline-flex; }
+  .topbar.inplay #whoTurn { display: inline; }
+  .topbar.inplay .tbtn {
+    position: fixed; z-index: 40; right: calc(var(--sr) + 6px); top: 8px; width: 44px; height: 40px; padding: 0; justify-content: center;
+  }
+
+  /* ---- 盤・手札・操作ボタン ---- */
+  .felt {
+    display: grid; grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: calc(var(--lrail) + var(--sl)) minmax(0, 1fr) calc(var(--lrail) + var(--sr));
+  }
+  .tablestage { grid-area: 1 / 2; container-type: size; margin-top: 4px; }
+  .tabletop, .fxstage { --cu: min(calc((100cqh - 26px) / 5.6), calc((100cqw - 24px) / 9.5)); }
+  .handzone { grid-area: 2 / 2; }
+  .controls { grid-area: 1 / 3 / 3 / 4; }
+
+  .side { gap: 4px calc(var(--cu) * .12); padding: 3px 0; }
+  .side.me {
+    grid-template-columns: calc(var(--cu) * 1.4) calc(var(--cu) * 3.24) calc(var(--cu) * 2.12) var(--cu) var(--cu);
+    grid-template-areas: "life chars chars chars deck" "life cost leader dondeck trash";
+  }
+  .side.opp {
+    grid-template-columns: var(--cu) var(--cu) calc(var(--cu) * 2.12) calc(var(--cu) * 3.24) calc(var(--cu) * 1.4);
+    grid-template-areas: "trash dondeck leader cost life" "deck rhand chars chars life";
+  }
+  .side .charrow { gap: calc(var(--cu) * .12); overflow: visible; }
+  .side .zone-side { min-width: 0; }
+  /* リーダーはステージが出ても動かないよう、盤の中央寄りの端に固定する */
+  .side .ga-leader { justify-content: flex-start; gap: calc(var(--cu) * .12); }
+  .side.opp .ga-leader { flex-direction: row-reverse; }
+  .side .ga-leader .zone-side { margin-left: 0 !important; }
+  .doncost .donrow { max-width: none; }
+  .doncard, .doncard.rest { margin-left: calc(var(--cu) * -.77); }
+  .doncard.ghost { margin-left: 0; }
+  /* ライフは2段ぶんの高さに収める（増えたら重なりを深くする） */
+  .lifecard:first-child:nth-last-child(n + 6) ~ .lifecard { margin-top: calc(var(--cu) * -.7); }
+  .lifecard:first-child:nth-last-child(n + 8) ~ .lifecard { margin-top: calc(var(--cu) * -.8); }
+
+  .handzone { --cu: min(13vh, 52px); --cu: min(13dvh, 52px); min-height: 0; overflow: visible; justify-content: safe center; padding: 3px 4px max(4px, calc(var(--sb) - 9px)); }
+  .handzone .card { margin: 0 -3px; }
+  /* 手札が多いときは重なりを深くして、右の帯のボタンにかぶらないようにする */
+  .handzone .card:first-child:nth-last-child(n + 13), .handzone .card:first-child:nth-last-child(n + 13) ~ .card { margin: 0 -7px; }
+  .handzone .card:first-child:nth-last-child(n + 17), .handzone .card:first-child:nth-last-child(n + 17) ~ .card { margin: 0 -10px; }
+  .handzone .card:first-child:nth-last-child(n + 21), .handzone .card:first-child:nth-last-child(n + 21) ~ .card { margin: 0 -14px; }
+
+  .controls {
+    align-self: end; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px;
+    padding: 0 calc(var(--sr) + 6px) max(10px, calc(var(--sb) - 6px)) 6px;
+  }
+  .controls .phasebtn { min-height: 46px; padding: 6px 2px; font-size: 12.5px; white-space: nowrap; justify-content: center; }
+  .controls .phasebtn.ghost { min-height: 40px; }
+  .controls .thinking { flex-direction: column; gap: 2px; padding: 8px 4px; border-radius: 12px; font-size: 11px; text-align: center; }
+  .controls .hintbar { flex-direction: column; gap: 5px; padding: 8px 5px; border-radius: 12px; max-width: none; }
+  .controls .hintbar .hb-lead { font-size: 11px; line-height: 1.35; flex-wrap: wrap; justify-content: center; text-align: center; }
+  .controls .hintbar .hb-chip { white-space: normal; font-size: 10.5px; line-height: 1.4; padding: 2px 6px; border-radius: 8px; text-align: center; }
+  .controls .hintbar .hb-tip { display: none; }
+  .controls .hintbar .hb-tip-s { display: block; white-space: normal; font-size: 10px; line-height: 1.4; text-align: center; }
+
+  /* ---- 3D ---- */
+  .felt.v3d { --rake: 26deg; --k: 1.8; --fit: .7228; }
+  .felt.v3d .tabletop, .felt.v3d .fxstage {
+    --cu: min(calc((100cqh / var(--fit) - 40px) / 5.6), calc((100cqw - 26px) / 9.5));
+    width: min(100%, calc(var(--cu) * 9.5 + 20px));
+  }
+  .felt.v3d .tabletop { border-radius: 14px; box-shadow: 0 0 0 4px #0a1220, 0 0 0 5px rgba(255, 200, 87, .18), 0 14px 34px 6px #000c; }
+  .felt.v3d .side { row-gap: 8px; padding: 6px 0; }
+  .felt.v3d .side.opp { border-radius: 12px 12px 0 0; }
+  .felt.v3d .side.me { border-radius: 0 0 12px 12px; }
+
+  /* ---- 選択画面: 右に寄せた板にして、選ぶ間も盤の左側が見えるようにする。
+     見出しとボタンは常に出し、カードの候補だけを中でスクロールさせる ---- */
+  #promptHost .prompt.show {
+    top: 8px; bottom: auto; left: auto; right: calc(var(--sr) + 8px); transform: none; box-sizing: border-box;
+    width: clamp(256px, 35vw, 330px); min-width: 0; max-width: none; max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px);
+    display: flex; flex-direction: column; overflow: hidden; padding: 10px 12px; border: 1px solid var(--gold); border-radius: 14px;
+    animation-name: promptInSide;
+  }
+  #promptHost .prompt.show.defense { border-color: var(--opp-accent); }
+  #promptHost .prompt.show.danger { border-color: var(--danger); }
+  .prompt > * { flex: 0 0 auto; }
+  .prompt h3 { margin-bottom: 5px; font-size: 14.5px; }
+  .prompt p { margin-bottom: 8px; font-size: 12px; line-height: 1.5; }
+  .prompt .pp-src { margin-bottom: 5px; font-size: 11px; }
+  .prompt .pp-card { width: 74px; margin-bottom: 5px; }
+  .prompt .prompt-reveal { margin-bottom: 8px; }
+  .prompt .prompt-reveal img { width: 96px; }
+  .prompt .opt-count { display: none; } /* 下が切れて見えるので、続きがあることは伝わる */
+  .prompt .prompt-peek-btn { min-height: 32px; margin-bottom: 6px; padding: 2px 14px; font-size: 11.5px; }
+  /* 攻撃側と受ける側を1行に（カードの右に名前とパワー） */
+  .prompt .prompt-atkhead { margin: 0 0 6px; padding: 5px 8px; gap: 6px; }
+  .prompt-atkhead .pah-side { display: grid; grid-template-columns: 27px minmax(0, 1fr); column-gap: 6px; row-gap: 0; justify-items: start; align-items: center; flex: 1 1 0; min-width: 0; text-align: left; }
+  .prompt-atkhead .pah-card { grid-row: 1 / 3; width: 27px; height: 38px; }
+  .prompt-atkhead .pah-nm { max-width: 100%; font-size: 10.5px; align-self: end; }
+  .prompt-atkhead .pah-pw { font-size: 13px; line-height: 1.2; align-self: start; }
+  .prompt .opt-cards { flex: 0 1 auto; min-height: 62px; max-height: none; gap: 6px; margin-bottom: 6px; }
+  .opt-card, .opt-card .oc-art { width: 64px; }
+  .opt-card .oc-cap { max-width: 64px; }
+  /* 防御: カウンター値の文字まで1段で見せる */
+  .prompt.defense .opt-card, .prompt.defense .opt-card .oc-art { width: 52px; }
+  .prompt.defense .opt-card { gap: 2px; }
+  .prompt.defense .opt-card .oc-cap { max-width: 56px; font-size: 9.5px; line-height: 1.25; }
+  .prompt.defense h3 { margin-bottom: 1px; }
+  .prompt.defense p { margin-bottom: 3px; }
+  .prompt.defense .prompt-peek-btn { min-height: 30px; margin-bottom: 4px; }
+  /* 短い選択肢は横に2つ並べ、長いものは1行を使う */
+  .prompt .opts { flex: 0 1 auto; min-height: 46px; flex-direction: row; flex-wrap: wrap; align-items: stretch; gap: 7px; overflow-y: auto; }
+  .prompt .opt-cards ~ .opts { flex: 0 0 auto; overflow-y: visible; }
+  .prompt .opt { width: auto; min-width: calc(50% - 4px); flex: 1 1 auto; min-height: 42px; padding: 7px 10px; font-size: 13px; }
+  .prompt .opt.ghost { margin-top: 0; }
+  .peek-back { /* 盤にかぶらないよう右の帯に置く */
+    left: auto; right: calc(var(--sr) + 6px); bottom: 96px; transform: none; width: calc(var(--lrail) - 12px); min-height: 48px; box-sizing: border-box;
+    justify-content: center; padding: 6px; font-size: 12.5px; line-height: 1.35; border-radius: 12px; animation-name: promptInSide;
+  }
+
+  #promptHost .prompt.show.mulligan { left: 0; right: 0; margin: 0 auto; width: min(calc(100vw - var(--sl) - var(--sr) - 16px), 520px); }
+  .mull-hand { margin: 4px 0 18px; }
+  .mull-card { width: min(23vh, 96px); }
+
+  /* ---- メニュー・時計・エモート・リプレイの操作 ---- */
+  .menu-sheet { right: calc(var(--sr) + 8px) !important; }
+  .timebar { top: 138px !important; left: calc(var(--sl) + 6px) !important; width: calc(var(--lrail) - 12px); }
+  .timebar > span { flex-direction: column; gap: 0 !important; padding: 3px 4px !important; border-radius: 10px !important; font-size: 11.5px !important; }
+  .timebar > span > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+  .emotebar { left: calc(var(--sl) + 6px) !important; bottom: max(8px, calc(var(--sb) - 6px)) !important; }
+  .replaybar {
+    left: auto !important; right: calc(var(--sr) + 6px); bottom: max(8px, calc(var(--sb) - 6px)) !important; transform: none !important;
+    width: calc(var(--lrail) - 12px); box-sizing: border-box; flex-wrap: wrap !important; justify-content: center;
+  }
+  /* CPU戦リプレイ: 説明は左の帯、ボタンは右の帯、再生位置は手札の下 */
+  .framebar { display: contents; }
+  .fb-text {
+    position: absolute; left: calc(var(--sl) + 6px); top: 138px; bottom: max(8px, var(--sb)); width: calc(var(--lrail) - 12px); height: auto;
+    flex-direction: column; gap: 3px; font-size: 11px; line-height: 1.45;
+  }
+  .fb-text span { -webkit-line-clamp: 9; overflow-wrap: anywhere; }
+  .fb-slider { grid-area: 3 / 2; height: 24px; margin-bottom: max(2px, calc(var(--sb) - 12px)); }
+  .felt:has(.framebar) .handzone { padding-bottom: 2px; }
+  .fb-btns {
+    grid-area: 1 / 3 / 4 / 4; align-self: end; display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    padding: 0 calc(var(--sr) + 6px) max(10px, calc(var(--sb) - 6px)) 6px;
+  }
+  .fb-btns .main { grid-column: 1 / 3; order: -3; }
+  .fb-btns button:nth-child(2), .fb-btns button:nth-child(4) { order: -2; } /* 1手戻る・進む */
+  .fb-btns button:nth-child(1), .fb-btns button:nth-child(5) { order: -1; } /* 前・次のターン */
+  .fb-count { grid-column: 1 / 3; min-width: 0; }
+  .fb-btns .quit { grid-column: 1 / 3; }
+
+  /* ---- 演出: カードの大写しは横幅ではなく高さに合わせる（文字まで画面に入る） ---- */
+  /* アタックの表示は1行に縮めて手札の上に出す（盤を隠さない） */
+  #atkAnnounce { bottom: max(8px, calc(var(--sb) - 9px)); padding: 5px 12px; gap: 10px; border-radius: 12px; }
+  #atkAnnounce .aa-from, #atkAnnounce .aa-to { display: inline-grid; grid-template-columns: 32px auto; column-gap: 7px; row-gap: 1px; justify-items: start; }
+  #atkAnnounce .aa-card { grid-row: 1 / 3; width: 32px; height: 45px; }
+  #atkAnnounce .aa-nm { align-self: end; }
+  .trig-card { width: min(48vw, 42vh); }
+  .trig-title { top: 4%; }
+  .trig-title-lbl { font-size: 15vh; }
+  .trig-title-nm { font-size: 14px; }
+  .sum-cut .sc-stage img { width: 44vh; }
+  .ev-cut .ev-stage img { width: 48vh; }
+  .reveal-card img { width: 27vh; }
+  .lethal-cut .lc-band { height: 26vh; }
+  .lethal-cut .lc-txt { font-size: 22vh; }
+  .es-title { font-size: 26vh; }
+  .es-sub { font-size: 18px; }
+  .es-btn { margin-top: 12px; }
+}
+@keyframes promptInSide {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: none; }
+}

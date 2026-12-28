@@ -40,7 +40,7 @@ export function EmoteLayer() {
   return (
     <>
       {/* 送信ボタン＋パレット */}
-      <div style={{ position: 'fixed', left: 8, bottom: 8, zIndex: 62 }}>
+      <div className="emotebar" style={{ position: 'fixed', left: 8, bottom: 8, zIndex: 62 }}>
         {open ? (
           <div style={{
             position: 'absolute', bottom: 40, left: 0, width: 210, padding: 8,

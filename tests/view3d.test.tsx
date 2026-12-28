@@ -3,6 +3,8 @@
 import { describe, it, expect, beforeAll, afterEach } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createEngine } from '../src/engine/bootstrap';
 import { headlessAdapter } from '../src/engine/ui-adapter';
 import { useEngineStore } from '../src/state/engineStore';
@@ -40,6 +42,31 @@ describe('盤面の 2D/3D 切り替え', () => {
     expect(top.querySelectorAll('.side').length).toBe(2);
     expect(top.querySelector('#myhand')).toBeNull();
     expect(top.querySelector('.controls')).toBeNull();
+  });
+});
+
+// 横向きの配置は CSS だけで決めている。盤に置く部品が増えたのに並びへ足し忘れると、その部品だけ盤の外へ押し出される
+describe('スマホ横向きの配置（landscape.css）', () => {
+  const css = readFileSync(resolve(__dirname, '../src/landscape.css'), 'utf8');
+  const base = readFileSync(resolve(__dirname, '../src/battle.css'), 'utf8');
+  const areas = (side: string) => new Set([...css.match(new RegExp('\\.side\\.' + side + ' \\{[^}]*grid-template-areas: ([^;]*);'))![1].matchAll(/[a-z]+/g)].map((m) => m[0]));
+  const areaOf = (cls: string) => base.match(new RegExp('\\.' + cls + ' \\{\\s*grid-area: ([a-z]+)'))![1];
+
+  it('盤に出ている部品は、自分側も相手側もすべて並びに入っている', () => {
+    render(<MemoryRouter initialEntries={['/battle/play']}><Battle /></MemoryRouter>);
+    for (const side of ['me', 'opp']) {
+      const used = [...document.querySelectorAll('.side.' + side + ' > *')].map((e) => areaOf([...e.classList].find((c) => c.startsWith('ga-'))!));
+      expect(used.length).toBeGreaterThanOrEqual(7);
+      expect(used.filter((a) => !areas(side).has(a))).toEqual([]);
+    }
+  });
+
+  it('縦持ちやPCに影響しないよう、すべての指定が横長・低い画面の条件の中にある', () => {
+    const open = css.indexOf('@media (orientation: landscape) and (max-height: 479.98px) {');
+    let depth = 0, end = -1;
+    for (let i = css.indexOf('{', open); i < css.length; i++) { if (css[i] === '{') depth++; else if (css[i] === '}' && --depth === 0) { end = i; break; } }
+    const outside = (css.slice(0, open) + css.slice(end + 1)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/@keyframes promptInSide \{(?:[^{}]*\{[^{}]*\})*\s*\}/, '').trim();
+    expect(outside).toBe('');
   });
 });
 

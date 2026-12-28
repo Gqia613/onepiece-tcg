@@ -116,8 +116,9 @@
    板の高さ＝置き場の高さ ÷ --fit にしておくと、倒したあとの見た目がちょうど置き場に収まる。
      --fit = cosθ × k ÷ (k + sinθ)   （θ=倒す角度、k=カメラまでの距離 ÷ 板の高さ）
    角度や k を変えたら --fit も計算し直すこと。
-   高さが足りない画面（スマホの横向きなど）ではカードが小さくなりすぎるので、3D を選んでいても 2D のまま出す。 */
-@media (min-height: 480px) {
+   スマホの横向きは landscape.css の配置（盤を2段に詰める）の上で傾ける。
+   縦長なのに高さが足りない画面だけは、カードが小さくなりすぎるので 3D を選んでいても 2D のまま出す。 */
+@media (min-height: 480px), (orientation: landscape) {
   .felt.v3d {
     --rake: 30deg; --k: 1.5; --fit: .6495;
     background:
@@ -161,6 +162,10 @@
   .felt.v3d .tabletop, .felt.v3d .fxstage { --cu: min(calc((100cqh / var(--fit) - 60px) / 8.4), calc((100cqw - 16px) / 9), 104px); }
   .felt.v3d .tabletop { border-radius: 12px; box-shadow: 0 0 0 4px #0a1220, 0 18px 40px 8px #000c; }
 }
+
+/* ---- 右上のメニュー（項目が多いので、低い画面では中をスクロールさせる） ---- */
+.menu-sheet { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
+.menu-sheet > * { flex: 0 0 auto; }
 
 /* ---- 対戦ログ（盤面の右。#board の右の列に入る） ---- */
 .logpanel {
