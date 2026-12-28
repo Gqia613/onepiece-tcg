@@ -51,7 +51,7 @@ export function Banner() {
     const text = active === lblSeat ? 'あなたのターン' : '相手のターン';
     const key = ++seqRef.current;
     setItem({ key, text, side: active });
-    if (active === lblSeat) playSfx('turnstart'); // 自分のターン開始ジングル（muted/未unlockはplaySfx側で無音）
+    playSfx(active === lblSeat ? 'turnstart' : 'turnover'); // 手番の合図（muted/未unlockはplaySfx側で無音）
 
     if (toRef.current) clearTimeout(toRef.current);
     toRef.current = setTimeout(() => {

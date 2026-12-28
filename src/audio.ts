@@ -1,5 +1,7 @@
-// WebAudio 合成効果音（src/40-ui-render.js:63-92 SFX を忠実移植）。
-// ファイルは持たず oscillator 合成。最初のユーザー操作で unlockAudio()。
+// 音の管理（鳴らす・止める・消音・BGM）。操作音の読み込みと再生は sfx.ts。
+// 最初のユーザー操作で unlockAudio()。
+import { loadSounds, playClip } from './sfx';
+
 let ctx: AudioContext | null = null;
 let muted = false;
 let unlocked = false;
@@ -16,59 +18,8 @@ function ac(): AudioContext | null {
   return ctx;
 }
 
-// 再生ごとのピッチ係数（±5%）。同じSEの連打が機械的に聞こえないようにする（ゲームフィールの定石）。
-// ジングル系（win/lose/reveal等）は音楽性を保つため 1.0 固定（playSfx が制御）。
-let pitchF = 1;
-
-function tone(freq: number, dur: number, type: OscillatorType, gain?: number, when?: number) {
-  const c = ac();
-  if (!c) return;
-  const t = c.currentTime + (when || 0);
-  const o = c.createOscillator();
-  const g = c.createGain();
-  o.type = type || 'sine';
-  o.frequency.setValueAtTime(freq * pitchF, t);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain || 0.13, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g);
-  g.connect(c.destination);
-  o.start(t);
-  o.stop(t + dur + 0.03);
-}
-
-const lib: Record<string, () => void> = {
-  click: () => tone(420, 0.05, 'triangle', 0.06),
-  summon: () => { tone(330, 0.12, 'triangle', 0.11); tone(495, 0.13, 'sine', 0.09, 0.06); },
-  attack: () => { tone(190, 0.12, 'sawtooth', 0.11); tone(120, 0.15, 'square', 0.06, 0.04); },
-  hit: () => tone(90, 0.18, 'square', 0.15),
-  ko: () => { tone(160, 0.2, 'sawtooth', 0.13); tone(80, 0.28, 'square', 0.11, 0.07); },
-  block: () => { tone(620, 0.09, 'sine', 0.1); tone(780, 0.11, 'sine', 0.07, 0.05); },
-  counter: () => tone(540, 0.1, 'triangle', 0.09),
-  draw: () => { tone(520, 0.07, 'sine', 0.07); tone(680, 0.08, 'sine', 0.06, 0.05); },
-  don: () => tone(300, 0.08, 'triangle', 0.09),
-  trigger: () => { tone(700, 0.1, 'sine', 0.1); tone(950, 0.12, 'sine', 0.08, 0.06); },
-  // トリガー公開の演出音（溜め→上昇アルペジオ→高音キラーン）。
-  reveal: () => {
-    tone(180, 0.18, 'sawtooth', 0.05);
-    [392, 523, 659, 784].forEach((f, i) => tone(f, 0.14, 'triangle', 0.09, 0.1 + i * 0.07));
-    tone(1319, 0.5, 'sine', 0.08, 0.42);
-    tone(1976, 0.4, 'sine', 0.05, 0.5);
-  },
-  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.3, 'triangle', 0.13, i * 0.12)),
-  lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.34, 'sine', 0.11, i * 0.14)),
-  // 自分のターン開始ジングル（短い上昇2音・控えめ）
-  turnstart: () => { tone(587, 0.09, 'triangle', 0.08); tone(880, 0.14, 'sine', 0.07, 0.07); },
-  // レア（SR）登場: きらめく上昇3音
-  summonRare: () => [659, 880, 1319].forEach((f, i) => tone(f, 0.14, 'sine', 0.08, i * 0.06)),
-  // 主役級（SEC/L相当）登場: 溜め→輝きの和音
-  summonSec: () => { tone(220, 0.16, 'sawtooth', 0.06); [523, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.09, 0.12 + i * 0.05)); tone(1568, 0.4, 'sine', 0.06, 0.3); },
-  // リーサル（トドメ）: 低音ブーム＋高音スティング
-  finish: () => { tone(60, 0.5, 'square', 0.16); tone(120, 0.3, 'sawtooth', 0.1, 0.02); tone(1760, 0.5, 'sine', 0.07, 0.16); },
-};
-
 // ピッチ固定で鳴らすジングル系（音楽的なフレーズはデチューンしない）
-const STABLE = new Set(['reveal', 'win', 'lose', 'turnstart', 'summonRare', 'summonSec', 'finish']);
+const STABLE = new Set(['reveal', 'win', 'lose', 'turnstart', 'turnover', 'summonRare', 'summonSec', 'finish']);
 
 // ★iOSキープアライブ: 無音バッファをループで鳴らし続け、AudioContextの
 //   オーディオセッションを常にアクティブに保つ。iOSは resume() がユーザー操作
@@ -119,8 +70,10 @@ export function unlockAudio() {
   ensureBgmEl(); // 最初のユーザー操作でBGM要素も準備（自動再生アンロック）
   routeBgm();    // BGMをAudioContextのグラフに接続（SEとセッション統合＝BGM停止でSEが死なない）
   startKeepAlive(); // 無音音源でセッションを常時アクティブに保つ
+  if (c && !muted) loadSounds(c);
 }
 
+const lastAt: Record<string, number> = {}; // 音ごとに、最後に鳴らした時刻
 export function playSfx(name: string) {
   if (!unlocked || muted) return;
   // タブ/アプリが非表示の間は鳴らさない。suspend中の AudioContext に積むと、
@@ -130,9 +83,13 @@ export function playSfx(name: string) {
   //   本命は startKeepAlive によるセッション維持）。
   const c = ac();
   if (c && c.state !== 'running') { try { c.resume(); } catch { /* ignore */ } }
-  pitchF = STABLE.has(name) ? 1 : 0.95 + Math.random() * 0.1; // ±5%
-  try { (lib[name] || (() => {}))(); } catch { /* ignore */ }
-  pitchF = 1;
+  if (!c) return;
+  // 効果で何枚にも同時に起きたときは、1回分だけ鳴らす
+  const now = performance.now();
+  if (now - (lastAt[name] ?? -Infinity) < 40) return;
+  lastAt[name] = now;
+  // 同じ音の連打が機械的に聞こえないよう、高さを毎回少し変える（±5%）
+  try { if (playClip(c, name, STABLE.has(name) ? 1 : 0.95 + Math.random() * 0.1)) duckBgm(c, name); } catch { /* ignore */ }
 }
 
 // ハプティクス（対応端末のみ・非対応/拒否は無視）。演出のクライマックスで短く使う。
@@ -158,6 +115,7 @@ export function isAudioMuted() { return muted; }
 let bgmEl: HTMLAudioElement | null = null;
 let bgmSource: MediaElementAudioSourceNode | null = null;
 let bgmGain: GainNode | null = null;
+let bgmDuck: GainNode | null = null; // 重い一撃の間だけBGMを下げる（bgmGain の後段）
 let bgmVol = 0.4;          // 目標音量（0..1）
 let bgmEnabled = true;     // 可聴(true)/消音(false)。★要素は止めず gain で制御（iOSでpauseするとSEが死ぬため）
 let curSrc = '';           // 再生中/指定中の src
@@ -185,9 +143,24 @@ function routeBgm() {
     bgmGain = c.createGain();
     bgmGain.gain.value = 0; // 開始は無音（startBgm でフェードイン）
     bgmSource.connect(bgmGain);
-    bgmGain.connect(c.destination);
+    bgmDuck = c.createGain();
+    bgmGain.connect(bgmDuck);
+    bgmDuck.connect(c.destination);
     el.volume = 1;
-  } catch { bgmSource = null; bgmGain = null; }
+  } catch { bgmSource = null; bgmGain = null; bgmDuck = null; }
+}
+
+// 重い一撃の瞬間だけBGMを引っこめて、当たりを目立たせる。[下げる先, 一撃までの秒数]
+const DUCK: Record<string, [number, number]> = {
+  hit: [0.35, 0], ko: [0.35, 0], finish: [0.2, 0], guard: [0.5, 0], reveal: [0.4, 0.4], summonRare: [0.5, 0.4], summonSec: [0.35, 0.4],
+};
+function duckBgm(c: AudioContext, name: string) {
+  const d = DUCK[name];
+  if (!d || !bgmDuck) return;
+  const at = c.currentTime + d[1];
+  bgmDuck.gain.cancelScheduledValues(at);
+  bgmDuck.gain.setTargetAtTime(d[0], at, 0.015);
+  bgmDuck.gain.setTargetAtTime(1, at + 0.35, 0.25);
 }
 
 // 現在音量取得 / 適用（gain 優先・無ければ el.volume）
@@ -349,7 +322,7 @@ function teardownAudio() {
   if (el) { try { el.pause(); el.removeAttribute('src'); el.load(); } catch { /* ignore */ } }
   stopKeepAlive();
   if (ctx) { try { (ctx.close() as Promise<void>)?.catch?.(() => { /* ignore */ }); } catch { /* ignore */ } }
-  ctx = null; bgmSource = null; bgmGain = null; // 万一 bfcache 復帰したら次の unlock で再構築
+  ctx = null; bgmSource = null; bgmGain = null; bgmDuck = null; // 万一 bfcache 復帰したら次の unlock で再構築
 }
 
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {

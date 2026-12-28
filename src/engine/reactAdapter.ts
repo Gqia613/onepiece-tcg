@@ -86,6 +86,7 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
     const c = clash; clash = null;
     if (!c || !fxOn() || !clashFx(c.from, c.to, outcome)) return;
     hitAt = Date.now() + CLASH_MS;
+    playSfx('swing'); // 突進の風切り。ぶつかる瞬間に hit / ko / guard が重なる
     clearAtkLine();
   };
   const pushFloat = (uid: number, text: string, kind?: string) => S().pushFx({ type: 'float', id: ++fxId, uid, text, kind });
@@ -242,7 +243,8 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
     cardReveal: (side, no, name, label, kind) => { if (sim()) return; S().pushFx({ type: 'reveal', id: ++fxId, side, no, name, label, kind: kind || 'hand' }); },
     floatOn: (uid, text, kind) => {
       if (sim()) return;
-      if (text === 'GUARD') runClash('guard');
+      if (text === 'GUARD') { runClash('guard'); atHit(() => playSfx('guard')); }
+      else if (/^ドン\+/.test(text)) playSfx('attach');
       if (text === '-1' && kind === 'dmg' && fxOn()) atHit(() => pushFloat(uid, '−1 LIFE', 'life'));
       else atHit(() => pushFloat(uid, text, kind));
     },

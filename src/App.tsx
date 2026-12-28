@@ -153,7 +153,9 @@ function Shell({ username, logout }: { username: string; logout: () => void }) {
     window.addEventListener('pointerdown', unlock);
     const onClick = (e: MouseEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && t.closest && t.closest('button')) playSfx('click');
+      if (!t || !t.closest) return;
+      if (t.closest('.actable, .playable, .targetable, .opt-card')) playSfx('pick'); // 使えるカード
+      else if (t.closest('button')) playSfx('click');
     };
     window.addEventListener('click', onClick);
     return () => { window.removeEventListener('pointerdown', unlock); window.removeEventListener('click', onClick); };
