@@ -87,7 +87,6 @@
 
   /* 公式カード背面/ドン画像（weserv 経由・play-guide の合成画像を切り抜き） */
   --img-back: url("https://images.weserv.nl/?url=ssl:www.onepiece-cardgame.com/renewal/images/play-guide/img_deck01.png&cx=329&cy=0&cw=210&ch=328&output=webp&q=82");
-  --img-back-life: url("https://images.weserv.nl/?url=ssl:www.onepiece-cardgame.com/renewal/images/play-guide/img_deck01.png&ro=270&cx=0&cy=327&cw=328&ch=210&output=webp&q=82");
   --img-don-deck: url("https://images.weserv.nl/?url=ssl:www.onepiece-cardgame.com/renewal/images/play-guide/img_deck01.png&cx=656&cy=21&cw=210&ch=307&bg=white&output=webp&q=82");
   --img-don: url("https://images.weserv.nl/?url=ssl:www.onepiece-cardgame.com/renewal/images/play-guide/card_don.webp&output=webp&q=82");
 }
@@ -1982,11 +1981,24 @@ button {
   flex: 0 0 auto;
   border-radius: var(--r-card);
   border: 1px solid var(--gold-dim);
-  background: var(--img-back-life) center/cover no-repeat, linear-gradient(135deg, #34202c, #170d15);
+  background: linear-gradient(135deg, #34202c, #170d15);
   box-shadow: 0 -1px 4px #0007;
   position: relative;
   overflow: hidden;
   margin-top: calc(var(--cu)*-0.58)
+}
+
+/* 裏面は山札と同じ縦の画像をCSSで横向きにする。
+   weserv に回転と切り抜きを同時に頼むと、適用順しだいで別の場所が切り抜かれるため使わない */
+.lifecard:not(.up)::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--cu);
+  height: calc(var(--cu)*1.4);
+  background: var(--img-back) center/cover no-repeat;
+  transform: translate(-50%, -50%) rotate(-90deg)
 }
 
 .lifestack .lifecard:first-child {
