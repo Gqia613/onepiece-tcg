@@ -46,6 +46,8 @@ describe('1人回しのテーブル回転', () => {
     expect($$('.tabletop.turnout')).toHaveLength(1);
     expect($$('.handzone.turnout')).toHaveLength(1);
     expect($$('#myhand')).toHaveLength(1);
+    expect($$('.opphand.turnout')).toHaveLength(1); // 相手の手札も入れ替わる
+    expect($$('.opphand:not(.turnout) .hback')).toHaveLength(engine.G.players.me.hand.length);
     expect(tableTurnLeft()).toBeGreaterThan(0);
     act(() => { vi.advanceTimersByTime(TURN_MS + 10); });
     expect($$('.turnout,.turnin,.turning')).toHaveLength(0);

@@ -164,6 +164,25 @@
   .felt.v3d .tabletop { border-radius: 12px; box-shadow: 0 0 0 4px #0a1220, 0 18px 40px 8px #000c; }
 }
 
+/* ---- 相手の手札（盤の向こう側・画面の上端中央。components/battle/OppHand.tsx） ----
+   高さが足りない画面では盤を優先し、札の上のほうを画面の外に隠す（--oh=見せる高さ）。
+   高い画面と、幅で大きさが決まる縦長の画面では、余った高さのぶん全体が見える。 */
+.opphand {
+  --cu: 46px; --oh: clamp(40px, calc(100vh - 838px), 68px); --w: min(420px, 74vw);
+  position: relative; z-index: 2; flex: none; height: var(--oh); box-sizing: border-box; padding-bottom: 4px;
+  display: flex; align-items: flex-end; justify-content: center; pointer-events: none;
+}
+.hback {
+  flex: none; width: var(--cu); height: calc(var(--cu) * 1.4); box-sizing: border-box; border-radius: var(--r-card); border: 1px solid var(--gold-dim);
+  background: var(--img-back) center/cover no-repeat, repeating-linear-gradient(135deg, #0f2c43 0 6px, #0b1d2c 6px 12px); box-shadow: -2px 3px 8px #000a;
+}
+.hback + .hback { margin-left: calc(min(var(--cu) * .72, (var(--w) - var(--cu)) / var(--gaps)) - var(--cu)); }
+.oh-n {
+  flex: none; align-self: flex-end; margin: 0 0 4px 8px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--opp-line);
+  background: rgba(4, 10, 19, .8); color: var(--ink); font: 700 13px/1.5 var(--font-num); white-space: nowrap;
+}
+@media (max-width: 680px) { .opphand { --cu: 36px; --oh: clamp(24px, calc(100vh - 640px), 56px); } }
+
 /* ---- テーブルの回転（1人回しの手番交代。components/fx/tableTurn.ts がクラスを付け外しする） ----
    .turnout＝前の席から見た盤面の写し、.turnin＝次の席から見た実物。同じ向きに回し、真ん中で写しから実物へ入れ替える。
    --mid は変形の基準点から盤の中心までのずれ（3D は手前の辺が基準なので -50%）。
@@ -186,10 +205,12 @@
 }
 @keyframes turnShow { 0%, 42% { opacity: 0; } 54%, 100% { opacity: 1; } }
 @keyframes turnHide { 0%, 48% { opacity: 1; } 60%, 100% { opacity: 0; } }
-.handzone.turnout { position: absolute; grid-area: auto; box-sizing: border-box; min-height: 0; pointer-events: none; animation: handOut .3s ease-in both; }
-.handzone.turnin { animation: handIn .9s both; }
-@keyframes handOut { to { transform: translateY(46%); opacity: 0; } }
-@keyframes handIn { 0%, 45% { transform: translateY(46%); opacity: 0; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 100% { transform: none; opacity: 1; } }
+.handzone, .opphand { --away: 46%; }
+.opphand { --away: -100%; }
+.handzone.turnout, .opphand.turnout { position: absolute; grid-area: auto; box-sizing: border-box; min-height: 0; margin: 0; pointer-events: none; animation: handOut .3s ease-in both; }
+.handzone.turnin, .opphand.turnin { animation: handIn .9s both; }
+@keyframes handOut { to { transform: translateY(var(--away)); opacity: 0; } }
+@keyframes handIn { 0%, 45% { transform: translateY(var(--away)); opacity: 0; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 100% { transform: none; opacity: 1; } }
 
 /* ---- ホバーしたカードの情報（components/fx/CardPreview.tsx）。左に画像、右に文章 ---- */
 #preview.cardinfo { display: flex; align-items: flex-start; width: max-content; max-width: 500px; }

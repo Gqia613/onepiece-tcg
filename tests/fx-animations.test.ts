@@ -20,13 +20,13 @@ function stubRects() {
 function setupDom() {
   document.body.innerHTML = `
     <div id="board"><div class="felt">
+      <div class="opphand"></div>
       <div class="side me">
         <div class="zone-side ga-cost"><div class="donrow"></div></div>
         <div class="zone-side ga-deck"><div class="pile cardback"></div></div>
         <div class="card" data-uid="1"></div>
       </div>
       <div class="side opp">
-        <div class="zone-side ga-hand"><div class="pile cardback"></div></div>
         <div class="card" data-uid="2"></div>
       </div>
       <div class="handzone"></div>

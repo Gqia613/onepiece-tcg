@@ -150,7 +150,7 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
       const f = felt(); if (!f) return;
       const mine = side === my();
       const from = document.querySelector('.side.' + (mine ? 'me' : 'opp') + ' .ga-deck .pile');
-      const to = mine ? document.querySelector('.handzone') : document.querySelector('.side.opp .ga-hand .pile');
+      const to = mine ? document.querySelector('.handzone') : document.querySelector('.felt > .opphand');
       if (!from || !to) return;
       const fr = f.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
       const d = document.createElement('div'); d.className = 'flycard';

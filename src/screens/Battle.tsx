@@ -5,6 +5,7 @@ import { useEngineStore } from '../state/engineStore';
 import { useNetStore } from '../state/netStore';
 import { Side } from '../components/battle/Side';
 import { Hand } from '../components/battle/Hand';
+import { OppHand } from '../components/battle/OppHand';
 import { Controls } from '../components/battle/Controls';
 import { LogPanel } from '../components/battle/LogPanel';
 import { FrameReplayBar } from '../components/battle/FrameReplayBar';
@@ -44,6 +45,7 @@ export default function Battle() {
   return (
     <div id="board">
       <div className={feltCls}>
+        <OppHand key={oppSeat} side={oppSeat} />
         {/* 3D 表示で傾けるのはこの板だけ。.felt を傾けると、.felt 基準で座標を出している演出（攻撃線・ドロー等）がずれる */}
         <div className="tablestage">
           <div className="tabletop">

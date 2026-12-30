@@ -983,7 +983,8 @@ button {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  --cu: clamp(36px, min(calc(8.5vh - 6px), calc((100vw - 16px - var(--rail))/9)), 58px);
+  /* 2つ目は高さの上限: 上のバー・相手の手札・自分の手札・操作ボタンと盤の余白（計 307px）を引いた残りに、カード6段が入る大きさ */
+  --cu: clamp(36px, min(calc(8.5vh - 6px), calc((100vh - 307px)/8.4), calc((100vw - 16px - var(--rail))/9)), 58px);
   background:
     radial-gradient(900px 540px at 50% 50%, rgba(24, 74, 118, .18) 0%, transparent 70%),
     linear-gradient(180deg, var(--opp-tint) 0%, transparent 34%, transparent 66%, var(--self-tint) 100%);
@@ -1088,10 +1089,6 @@ button {
 
 .ga-trash {
   grid-area: trash
-}
-
-.ga-hand {
-  grid-area: rhand
 }
 
 .midline {

@@ -1,6 +1,7 @@
 // 対戦盤面の片側（me/opp）。元 src/40-ui-render.js の sideHTML(side,isMe) を 1:1 再現。
 // 構成順（元 sideHTML 準拠）:
-//   charrow → leader(+stage) → DonRow → LifeStack → dondeck → deck → trash → (opp のみ hand)
+//   charrow → leader(+stage) → DonRow → LifeStack → dondeck → deck → trash
+// 相手の手札は盤の外（OppHand）。
 // ハイライト/クリック判定は Card が内部処理するので opt フラグは渡さない（<Card ctx="board"/>）。
 // LIFE/DON/山札は専用コンポーネント（Card を使わない）で描く。
 import { AnimatePresence } from 'framer-motion';
@@ -60,8 +61,6 @@ export function Side({ side }: { side: TSide }) {
       <Pile side={side} kind="deck" />
       {/* 元 trashBlock */}
       <Pile side={side} kind="trash" />
-      {/* 元 handCountHTML（相手側のみ） */}
-      {isMe ? null : <Pile side={side} kind="hand" />}
     </div>
   );
 }

@@ -13,7 +13,8 @@ let armed = false; // 写しを取って、まだ回していない
 
 const q = (s: string) => document.querySelector<HTMLElement>(s);
 const board = () => q('.tablestage > .tabletop:not(.turnout)');
-const hand = () => q('.felt > .handzone:not(.turnout)');
+// 手札は盤と一緒に回さず、前の人の分が引っ込んで次の人の分が出てくる（上端=相手の手札も同じ）
+const hands = () => ['.handzone', '.opphand'].map((c) => q(`.felt > ${c}:not(.turnout)`)).filter((e): e is HTMLElement => !!e);
 
 // 回転が終わるまでの残り時間（盤面の位置を測る演出は、これが過ぎてから出す）
 export const tableTurnLeft = (): number => Math.max(0, endAt - Date.now());
@@ -39,7 +40,7 @@ export function clearTableTurn(): void {
   if (typeof document === 'undefined') return;
   q('.tablestage')?.classList.remove('turning');
   board()?.classList.remove('turnin');
-  hand()?.classList.remove('turnin');
+  hands().forEach((h) => h.classList.remove('turnin'));
 }
 
 // 席が変わる直前（画面はまだ前の席のまま）に呼ぶ
@@ -47,16 +48,16 @@ export function prepareTableTurn(): void {
   clearTableTurn();
   if (typeof document === 'undefined' || document.hidden) return;
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const b = board(), h = hand();
+  const b = board();
   if (!b) return;
   // 実物の後ろに置く＝querySelector は必ず実物を先に見つける
   const bc = copyOf(b);
   b.after(bc);
   ghosts.push(bc);
   armed = true;
-  if (h) {
+  for (const h of hands()) {
     const hc = copyOf(h);
-    hc.style.cssText = `left:${h.offsetLeft}px;top:${h.offsetTop}px;width:${h.offsetWidth}px;height:${h.offsetHeight}px`;
+    Object.assign(hc.style, { left: h.offsetLeft + 'px', top: h.offsetTop + 'px', width: h.offsetWidth + 'px', height: h.offsetHeight + 'px' }); // 元の style（--gaps）は残す
     h.after(hc);
     hc.scrollLeft = h.scrollLeft;
     ghosts.push(hc);
@@ -71,7 +72,7 @@ export function playTableTurn(): void {
   st?.style.setProperty('--turn', TURN_MS + 'ms');
   st?.classList.add('turning');
   board()?.classList.add('turnin');
-  hand()?.classList.add('turnin');
+  hands().forEach((h) => h.classList.add('turnin'));
   endAt = Date.now() + TURN_MS;
   timer = setTimeout(clearTableTurn, TURN_MS);
 }

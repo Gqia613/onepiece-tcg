@@ -1,7 +1,6 @@
 // 山札系の小ゾーン。元 src/40-ui-render.js の deckBlock/donDeckBlock/trashBlock/handCountHTML/pileHTML を 1:1 再現。
 // kind='deck'    → ga-deck   : pile cardback（デッキ残枚数）
 // kind='dondeck' → ga-dondeck: pile donp（ドンデッキ残＝donMax-(active+rested+attachedSum)）
-// kind='hand'    → ga-hand   : pile cardback（相手手札枚数。元 handCountHTML）
 // kind='trash'   → ga-trash  : 0枚は pile trashp / 1枚以上は trashtop+trashfan（最新画像＋hoverで全表示）
 import { useEngineStore } from '../../state/engineStore';
 import { IMG } from '../../engine/img';
@@ -15,7 +14,7 @@ function attachedSum(P: Player): number {
   return s;
 }
 
-export function Pile({ side, kind }: { side: Side; kind: 'deck' | 'dondeck' | 'trash' | 'hand' }) {
+export function Pile({ side, kind }: { side: Side; kind: 'deck' | 'dondeck' | 'trash' }) {
   const engine = useEngineStore((s) => s.engine);
   useEngineStore((s) => s.version); // 再描画トリガ
   if (!engine) return null;
@@ -40,17 +39,6 @@ export function Pile({ side, kind }: { side: Side; kind: 'deck' | 'dondeck' | 't
       <div className="zone-side ga-dondeck">
         <div className="pile donp" style={{ ['--n' as any]: donLeft }}>
           <span className="pc">{donLeft}</span>
-        </div>
-      </div>
-    );
-  }
-
-  if (kind === 'hand') {
-    // 元 handCountHTML: ga-hand > pile cardback（相手手札の枚数のみ）
-    return (
-      <div className="zone-side ga-hand">
-        <div className="pile cardback">
-          <span className="pc">{P.hand.length}</span>
         </div>
       </div>
     );

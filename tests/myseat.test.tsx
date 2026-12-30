@@ -53,8 +53,6 @@ describe('mySeat視点反転（オンラインのゲスト席）', () => {
     cleanup();
     const r2 = render(<Side side="me" />);
     expect(r2.container.querySelector('.side.opp')).toBeTruthy();
-    // 相手側（me席）には手札の裏向きパイルが出る（自席側には出ない）
-    expect(r2.container.querySelector('.ga-hand')).toBeTruthy();
   });
 
   it("mySeat='cpu' のとき Hand は cpu席の手札を描画する", () => {
