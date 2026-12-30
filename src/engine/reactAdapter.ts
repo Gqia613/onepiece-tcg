@@ -270,7 +270,7 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
     triggerReveal: (side, card) => {
       if (sim()) return Promise.resolve();
       const b = (card && card.base) || {};
-      S().setTrigger({ side, no: b.no, name: b.name });
+      S().setTrigger({ side, no: card?.no || b.no, name: b.name }); // 絵柄は card.no（base.no は常に本体の番号）
       if (!S().muted) playSfx('reveal');
       // 演出を見せる時間だけ待って解決（自分=1400 / 相手=1900ms）。相手の行動は少し長く見せる。
       return new Promise<void>((res) => realSetTimeout(res, side === my() ? 1400 : 1900));
@@ -411,7 +411,7 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
           title: '対象を選択',
           text: text || '対象を選んでください',
           opts: [
-            ...list.map((c: any) => ({ t: c.base.name, v: 'pick:' + c.uid, card: { no: c.base.no } })),
+            ...list.map((c: any) => ({ t: c.base.name, v: 'pick:' + c.uid, card: { no: c.no || c.base.no } })),
             ...(optional ? [{ t: '選ばない', v: '__skip', ghost: true }] : []),
           ],
           onPick: (v: any) => {

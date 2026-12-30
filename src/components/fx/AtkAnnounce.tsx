@@ -99,7 +99,7 @@ export function AtkAnnounce() {
           animate={{ scale: phase === 'damage' ? 1.08 : 1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
         >
-          <AaCard no={attacker.base.no} />
+          <AaCard no={attacker.no || attacker.base.no} />
           <span className="aa-nm">{attacker.base.name}</span>
           <b className="aa-pw"><AnimPower value={ap} /></b>
         </motion.span>
@@ -125,7 +125,7 @@ export function AtkAnnounce() {
           animate={{ scale: phase === 'block' ? 1.06 : 1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 20 }}
         >
-          <AaCard no={target.base.no} />
+          <AaCard no={target.no || target.base.no} />
           <span className="aa-nm">{toN}</span>
           <b className="aa-pw def"><AnimPower value={dp} /></b>
         </motion.span>

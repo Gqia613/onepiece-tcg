@@ -112,7 +112,7 @@
         const cost = effCost(side, card); if (P.don.active < cost) { toast('ドンが足りません'); return; }
         payDon(side, cost); P.hand.splice(P.hand.indexOf(card), 1);
         if (b.cost >= 3) P._lucyEventTurn = G.turnSeq; // 【ルーシー】起動メイン条件: 当ターンに元々コスト3以上のイベントを発動
-        flog(side, '「' + b.name + '」を使用'); cardReveal(side, b.no, b.name, 'イベント発動', 'event');
+        flog(side, '「' + b.name + '」を使用'); cardReveal(side, card.no, b.name, 'イベント発動', 'event');
         P.trash.push(reset(card)); // ★発動時にトラッシュへ（公式Q&A1278/1279/94: トラッシュ枚数を数える効果は「このカード」を含める。トリガー発動は含めない）
         await runFx(b.fx.main.fx, { self: card, side }); render(); await luffyReveal(side); await fireOwnEventUsed(side); await fireOppEvent(side);
       }

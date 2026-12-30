@@ -10,7 +10,7 @@ export interface UIAdapter {
   animClass?: (uid: number, cls: string) => void;
   showFxNote?: (side: 'me' | 'cpu', label: string, name: string, no?: string) => void;
   fxNote?: (side: 'me' | 'cpu', label: string, name: string, no?: string) => Promise<void> | void;
-  // ライフからトリガーが公開された瞬間の大写し演出。card は engine のカードオブジェクト（base.no/base.name を参照）。
+  // ライフからトリガーが公開された瞬間の大写し演出。card は engine のカードオブジェクト（絵柄の番号 no と base.name を参照）。
   triggerReveal?: (side: 'me' | 'cpu', card: any) => Promise<void> | void;
   clearTriggerReveal?: () => void;
   showAtkAnnounce?: (aSide: 'me' | 'cpu', attacker: any, target: any) => void;

@@ -32,7 +32,7 @@
         G.pendingChoice = { uids, optional, res: finish, danger: cls === 'danger', side: side || G.active, cands }; // side=決定者の席／cands=ゾーン外一時カードのuid解決用（オンライン対戦）
         render();
         // 画像付き選択肢に統一（他のダイアログと見た目を揃える）。盤面クリックでも選べる。
-        const opts = cands.map(c => ({ t: c.base.name, v: 'pick:' + c.uid, card: { no: c.base.no, sub: cardBtnSub(c) } }));
+        const opts = cands.map(c => ({ t: c.base.name, v: 'pick:' + c.uid, card: { no: c.no, sub: cardBtnSub(c) } }));
         if (optional) opts.push({ t: '選ばない（スキップ）', v: '__skip', ghost: true });
         showPrompt({
           side, cls: cls || '',
@@ -260,8 +260,8 @@
             else {
               pick = await new Promise(res => {
                 const opts = look.filter(c => !picked.includes(c)).map(c => cands.includes(c)
-                  ? { t: c.base.name, v: 'pick:' + c.uid, card: { no: c.base.no } }
-                  : { t: c.base.name + '（対象外）', v: '__x' + c.uid, ghost: true, disabled: true, card: { no: c.base.no } });
+                  ? { t: c.base.name, v: 'pick:' + c.uid, card: { no: c.no } }
+                  : { t: c.base.name + '（対象外）', v: '__x' + c.uid, ghost: true, disabled: true, card: { no: c.no } });
                 opts.push({ t: '加えない', v: '__skip', ghost: true });
                 showPrompt({
                   side, title: 'デッキトップを確認', text: `上${op.look}枚を見て、${op.toTrash ? 'トラッシュに置く' : '手札に加える'}カードを選択（${n + 1}/${cnt}）`, opts,
@@ -273,7 +273,7 @@
             if (op.toTrash) { picked.push(pick); P.trash.push(reset(pick)); flog(side, `「${pick.base.name}」をトラッシュに`); continue; } // 選んだカードをトラッシュへ（OP03-083コーギー「5枚を見て2枚までをトラッシュ」）
             if (!G._sim) pick._pubHand = G.turnSeq;   // ★E43: サーチは公開で手札に加わる＝相手AIの決定化が既知情報として使える（bpuct用・実対局のみ）
             picked.push(pick); P.hand.push(pick); flog(side, `「${pick.base.name}」を手札に`);
-            cardReveal(side, pick.base.no, pick.base.name, '手札に加えた', 'hand'); // 公開して手札に加える＝何を取ったか見せる
+            cardReveal(side, pick.no, pick.base.name, '手札に加えた', 'hand'); // 公開して手札に加える＝何を取ったか見せる
           }
           // 取らなかったカードはデッキ下（rest:'trash'ならトラッシュ / restPos:'choose'なら上か下を選択=OP11-040）
           let srTop = false;
@@ -1341,13 +1341,13 @@
         case 'playEventFromHand': {
           const cands = P.hand.filter(c => matchFilter(c, op.filter) && c.base.fx && c.base.fx.main);
           const c = await chooseFromHand(side, cands, '発動するイベントを選択', null, op.optional !== false); // 「1枚まで」は任意（既定で見送り可）
-          if (c) { P.hand.splice(P.hand.indexOf(c), 1); cardReveal(side, c.base.no, c.base.name, 'イベント発動', 'event'); P.trash.push(reset(c)); /* ★発動時にトラッシュへ */ await runFx(c.base.fx.main.fx, { self: c, side }); flog(side, `「${c.base.name}」を発動`); await luffyReveal(side); }
+          if (c) { P.hand.splice(P.hand.indexOf(c), 1); cardReveal(side, c.no, c.base.name, 'イベント発動', 'event'); P.trash.push(reset(c)); /* ★発動時にトラッシュへ */ await runFx(c.base.fx.main.fx, { self: c, side }); flog(side, `「${c.base.name}」を発動`); await luffyReveal(side); }
           break;
         }
         case 'playEventFromTrash': { // トラッシュにあるイベントの【メイン】効果を発動する（カードはトラッシュに残る＝EB03-031レイジュ）
           const petCands = P.trash.filter(c => c.base.type === 'EVENT' && matchFilter(c, opFilter(op)) && c.base.fx && c.base.fx.main);
           const petC = P.isCPU ? petCands[0] : await chooseCard(side, petCands, '発動するトラッシュのイベントを選択', 'ownBig', op.optional !== false);
-          if (petC) { cardReveal(side, petC.base.no, petC.base.name, 'イベント発動', 'event'); flog(side, `トラッシュの「${petC.base.name}」の【メイン】効果を発動`); await runFx(petC.base.fx.main.fx, { self: petC, side }); await luffyReveal(side); await fireOwnEventUsed(side); }
+          if (petC) { cardReveal(side, petC.no, petC.base.name, 'イベント発動', 'event'); flog(side, `トラッシュの「${petC.base.name}」の【メイン】効果を発動`); await runFx(petC.base.fx.main.fx, { self: petC, side }); await luffyReveal(side); await fireOwnEventUsed(side); }
           break;
         }
         case 'playCharFromHand': {
@@ -1547,7 +1547,7 @@
           const cands = P.hand.filter(c => matchFilter(c, opFilter(op))); if (!cands.length) break;
           const c = P.isCPU ? cands.filter(x => x.base.fx && x.base.fx.trigger).sort((a, b) => (b.base.cost || 0) - (a.base.cost || 0))[0] : await chooseFromHand(side, cands, '公開して【トリガー】を発動するカードを選択（任意）', null, true);
           if (!c) break;
-          flog(side, `手札を公開: 「${c.base.name}」`); cardReveal(side, c.base.no, c.base.name, '手札公開', 'hand');
+          flog(side, `手札を公開: 「${c.base.name}」`); cardReveal(side, c.no, c.base.name, '手札公開', 'hand');
           if (!(c.base.fx && c.base.fx.trigger)) { flog(side, '公開したカードに【トリガー】効果はない'); break; }
           P.hand.splice(P.hand.indexOf(c), 1); flog(side, `【トリガー】「${c.base.name}」発動`);
           await runFx(c.base.fx.trigger, { self: c, side });

@@ -137,7 +137,7 @@ async function confirmPlayHand(engine: EngineAPI, card: Card, seat: Side, online
   let cost = b.cost || 0;
   try { const v = engine.effCost(seat, card); if (typeof v === 'number') cost = v; } catch { /* ignore */ }
   const verb = b.type === 'EVENT' ? '使用する' : b.type === 'STAGE' ? '配置する' : '登場させる';
-  const img = '<img class="pp-card" src="' + IMG(b.no) + '" referrerpolicy="no-referrer" alt="">';
+  const img = '<img class="pp-card" src="' + IMG(card.no || b.no) + '" referrerpolicy="no-referrer" alt="">';
   const stat = 'コスト' + cost + (b.type === 'CHAR' && b.power != null ? '／パワー' + b.power : '');
   const yes = (cost > 0 ? `ドン!!${cost}枚で` : '') + verb;
   const ok = await engine.confirmUse(seat, `『${b.name}』を${verb.replace(/する$|させる$/, '')}`, `${img}<span class="pp-hint">${stat}</span>`, yes, 'やめる', { local: true });

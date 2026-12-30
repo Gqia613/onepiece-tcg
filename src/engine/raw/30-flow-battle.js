@@ -222,7 +222,7 @@
         }
         const prevSeq = c._lifeLeaveTurn;
         if (cfg.once === 'turn') c._lifeLeaveTurn = G.turnSeq;
-        await fxNote(owner, 'ライフ離脱時', c.base.name, c.base.no);
+        await fxNote(owner, 'ライフ離脱時', c.base.name, c.no);
         const rctx = { self: c, side: owner };
         await runFx(cfg.fx, rctx);
         if (cfg.once === 'turn' && rctx._declined && !rctx._committed) c._lifeLeaveTurn = prevSeq; // 条件不成立=未発動なら【ターン1回】を消費しない
@@ -750,7 +750,7 @@
           await triggerReveal(dSide, card);              // ★ライフ公開の派手な演出（カード大写し）
           const use = await askTrigger(dSide, card);      // 人間: 演出のカード大写しを背後に残したまま選択
           clearTriggerReveal();                           // 選択直後に閉じる（trigger効果の対象選択で盤面を隠さない）
-          if (use) { sfx('trigger'); await fxNote(dSide, 'トリガー発動', card.base.name, card.base.no); flog(dSide, `【トリガー】「${card.base.name}」発動`); await runFx(card.base.fx.trigger, { self: card, side: dSide }); if (!D.chars.includes(card) && !D.hand.includes(card) && !D.life.includes(card)) D.trash.push(reset(card)); if (card.base.type === 'EVENT') await fireOwnEventUsed(dSide); await fireOppEvent(dSide, 'trigger'); await fireOnTrigger(dSide); } // Q&A795: イベントの【トリガー】発動もOP10-003シュガーLの対象
+          if (use) { sfx('trigger'); await fxNote(dSide, 'トリガー発動', card.base.name, card.no); flog(dSide, `【トリガー】「${card.base.name}」発動`); await runFx(card.base.fx.trigger, { self: card, side: dSide }); if (!D.chars.includes(card) && !D.hand.includes(card) && !D.life.includes(card)) D.trash.push(reset(card)); if (card.base.type === 'EVENT') await fireOwnEventUsed(dSide); await fireOppEvent(dSide, 'trigger'); await fireOnTrigger(dSide); } // Q&A795: イベントの【トリガー】発動もOP10-003シュガーLの対象
           else { D.hand.push(card); flog(dSide, 'ライフ1枚を手札に'); }
         } else { D.hand.push(card); flog(dSide, 'ライフ1枚を手札に'); }
         await fireLifeLeft(dSide); // ライフが手札等へ離れた時（OP12-099カルガラ）
@@ -773,7 +773,7 @@
         const uids = new Set(blockers.map(c => c.uid));
         G.pendingChoice = { uids, optional: true, side: dSide, cands: blockers, res: c => { G.pendingChoice = null; res(c); } };
         render();
-        const opts = blockers.map(b => ({ t: b.base.name, v: 'blk:' + b.uid, card: { no: b.base.no, sub: '🛡 P' + power(b) } }));
+        const opts = blockers.map(b => ({ t: b.base.name, v: 'blk:' + b.uid, card: { no: b.no, sub: '🛡 P' + power(b) } }));
         opts.push({ t: 'ブロックしない', v: '__skip', ghost: true });
         showPrompt({
           side: dSide, cls: 'defense', title: '🛡 ブロック — あなたの防御', text: 'ブロッカーで肩代わりできます',
@@ -857,7 +857,7 @@
           const unaff = isEvent && cost > 0 && D.don.active < cost; // 支払えないカウンターイベントは選択不可に
           opts.push({
             t: c.base.name, v: 'c' + D.hand.indexOf(c), disabled: unaff, ghost: unaff,
-            card: { no: c.base.no, sub: counterVal(c, dSide) ? ('+' + counterVal(c, dSide)) : (isEvent ? (unaff ? ('要' + cost) : '効果') : '') }
+            card: { no: c.no, sub: counterVal(c, dSide) ? ('+' + counterVal(c, dSide)) : (isEvent ? (unaff ? ('要' + cost) : '効果') : '') }
           });
         });
         leaderOpts.forEach(lo => opts.push(lo));
@@ -875,7 +875,7 @@
           if (c.base.fx && c.base.fx.counter) {
             if ((c.base.cost || 0) > 0 && !payDon(dSide, c.base.cost)) { toast('ドンが足りません'); continue; }
             D.hand.splice(D.hand.indexOf(c), 1);
-            sfx('counter'); cardReveal(dSide, c.base.no, c.base.name, 'カウンター発動', 'event'); // 何を使ったか見せる
+            sfx('counter'); cardReveal(dSide, c.no, c.base.name, 'カウンター発動', 'event'); // 何を使ったか見せる
             D.trash.push(reset(c)); // ★発動時にトラッシュへ（公式Q&A1278: 【カウンター】もこのカードを含めて数える）
             await runFx(c.base.fx.counter.fx, { self: c, side: dSide, target });
             flog(dSide, `カウンター「${c.base.name}」`);
@@ -1154,7 +1154,7 @@
       // 人間: リダイレクトが合法なら常に選択肢を提示（公式効果に対象の限定はない）。現在の対象自身は除外。
       const dests = [D.leader, ...D.chars.filter(c => (c.base.traits || []).includes('黒ひげ海賊団'))].filter(c => c !== target);
       if (!dests.length) return target;
-      const opts = dests.map(c => ({ t: (c.base.type === 'LEADER' ? 'リーダーに変更' : c.base.name), v: 'rd:' + c.uid, card: { no: c.base.no, sub: 'P' + power(c) } }));
+      const opts = dests.map(c => ({ t: (c.base.type === 'LEADER' ? 'リーダーに変更' : c.base.name), v: 'rd:' + c.uid, card: { no: c.no, sub: 'P' + power(c) } }));
       opts.push({ t: '変更しない', v: '__no', ghost: true });
       const v = await showPrompt({ side: dSide, cls: 'defense', title: '🛡 【ティーチ】アタック対象を変更', text: '手札の【トリガー】1枚を捨て、このアタックの対象をリーダーか黒ひげ海賊団キャラに変更できます（ターン1回）', opts });
       if (!v || v === '__no') return target;
@@ -1189,7 +1189,7 @@
         if (!dest) return target;
         pay(); flog(dSide, `【${L.base.name}】ドン‼-${costDon}：アタック対象をリーダーへ変更`); render(); await sleep(200); return dest;
       }
-      const opts = valid.map(c => ({ t: (c.base.type === 'LEADER' ? 'リーダーに変更' : c.base.name), v: 'rd:' + c.uid, card: { no: c.base.no, sub: 'P' + power(c) } }));
+      const opts = valid.map(c => ({ t: (c.base.type === 'LEADER' ? 'リーダーに変更' : c.base.name), v: 'rd:' + c.uid, card: { no: c.no, sub: 'P' + power(c) } }));
       opts.push({ t: '変更しない', v: '__no', ghost: true });
       const v = await showPrompt({ side: dSide, cls: 'defense', title: `🛡 【${L.base.name}】アタック対象を変更`, text: `ドン‼-${costDon}：アタックの対象をリーダーか${dst.traitIncludes || dst.trait || ''}キャラに変更できます（ターン1回）`, opts });
       if (!v || v === '__no') return target;
