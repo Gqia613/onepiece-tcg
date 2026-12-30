@@ -5808,13 +5808,38 @@ button.hb-chip:not(.zero):not([disabled]):hover {
   background: #081221;
   border: 1px dashed var(--surface-edge);
   overflow: hidden;
-  transition: border-color .2s, box-shadow .2s;
+  transition: border-color .2s, box-shadow .2s, filter .2s;
 }
 
-/* 現在選択中のステップ側スロットを点灯（どちらを選んでいるか迷わない） */
+/* 選んでいる枠を点灯＝次にタップしたデッキがここに入る。もう片方は少し沈める */
+.vs-slot:not(.focus) .vs-card {
+  filter: brightness(.62) saturate(.85);
+}
+
+.vs-slot:not(.focus):hover .vs-card {
+  filter: brightness(.9);
+}
+
 .vs-slot.focus .vs-card {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold), 0 0 18px -4px var(--gold);
+  border: 1px solid var(--gold);
+  box-shadow: 0 0 0 2px var(--gold), 0 0 22px -2px var(--gold);
+  animation: vsFocus 1.8s ease-in-out infinite;
+}
+
+.vs-slot.focus .vs-slot-lb b {
+  color: var(--gold-soft);
+}
+
+@keyframes vsFocus {
+  50% {
+    box-shadow: 0 0 0 2px var(--gold), 0 0 34px 2px rgba(255, 200, 87, .55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-slot.focus .vs-card {
+    animation: none;
+  }
 }
 
 .vs-card .vs-art {
@@ -5837,7 +5862,7 @@ button.hb-chip:not(.zero):not([disabled]):hover {
 }
 
 .vs-slot-lb {
-  margin-top: 4px;
+  margin: 4px -12px 0; /* デッキ名が長くても読めるよう、枠より少し広く使う */
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -5922,7 +5947,6 @@ button.hb-chip:not(.zero):not([disabled]):hover {
 
 /* --- ボタン群は役割ごとにデザインを分ける ---
    設定(先攻/CPU)=結合ピル＋シアン活性（横幅を完全に揃える）
-   ステップ(①②)=アンダーラインタブ・金＝VSステージの選択中スロット(金枠)と対応
    カテゴリ(マイデッキ/プリセット)=⇄アイコンの単一切替ボタン */
 .ds2 .seg {
   width: 236px;
@@ -5938,7 +5962,7 @@ button.hb-chip:not(.zero):not([disabled]):hover {
   justify-content: center;
 }
 
-/* --- ステップタブ行（タブ＋カテゴリ切替を1行に） --- */
+/* --- カテゴリ切替の行 --- */
 .ds-tabsrow {
   flex: 0 0 auto;
   display: flex;
@@ -5948,39 +5972,6 @@ button.hb-chip:not(.zero):not([disabled]):hover {
   flex-wrap: wrap;
   width: 100%;
   max-width: 640px;
-}
-
-.ds-step {
-  display: flex;
-  gap: 6px;
-}
-
-.ds-step-tab {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 6px 10px 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--muted);
-  background: transparent;
-  border: none;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  cursor: pointer;
-  transition: color .15s, border-color .15s;
-}
-
-.ds-step-tab:hover {
-  color: var(--ink);
-}
-
-.ds-step-tab.on {
-  color: var(--gold-soft);
-  border-bottom-color: var(--gold);
-  text-shadow: 0 0 12px rgba(255, 200, 87, .35);
 }
 
 /* --- カテゴリ切替（単一トグル: 現在のカテゴリを表示・タップで交互切替） --- */
@@ -6371,6 +6362,19 @@ button.hb-chip:not(.zero):not([disabled]):hover {
   font-size: 11px;
 }
 
+/* PCの対戦デッキ選択は6列（マイデッキの一覧と同じくらいの大きさ）。オンラインの部屋は幅が狭いので4列のまま */
+@media (min-width: 681px) {
+  .ds2 .ds-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .ds2 .ds-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* どちら側が選んでいるかのチップ（あなた/CPU が同じデッキでも両方出る） */
 .dsg-picks {
   position: absolute;
@@ -6590,18 +6594,8 @@ button.hb-chip:not(.zero):not([disabled]):hover {
     width: clamp(56px, 15vw, 84px);
   }
 
-  .vs-slot-lb b {
-    display: none;
-  }
-
   .vs-emblem {
     font-size: 24px;
-  }
-
-  .ds-step-tab {
-    min-height: 34px;
-    padding: 5px 10px;
-    font-size: 12px;
   }
 
   .dsm-actions {

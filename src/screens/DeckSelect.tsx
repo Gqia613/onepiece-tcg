@@ -1,6 +1,7 @@
 // 対戦セットアップ画面（/battle）— v4「固定1画面 + デッキグリッド」。
 // - 画面自体はスクロールしない（グリッドが残り高さにフィットし、その枠の中だけ縦スクロール）
-// - デッキ一覧は横4列のグリッド。タップしたデッキ＝現在ステップ（①あなた/②CPU）の選択（ライブ反映・決定ボタン廃止）
+// - 上の VS ステージの2つの枠（あなた/CPU）を選ぶと光り、一覧でタップしたデッキがその枠に入る（ライブ反映・決定ボタンなし）
+// - デッキ一覧はグリッド（スマホ横4列・PC 6列）
 // - マイデッキと共有デッキはタブで切替（プリセットは出さない）
 // - 下部アクションバー: おまかせ即対戦 + 対戦開始（常時同じ位置＝親指域）
 // 選択状態は従来どおり engine.G.sel に持つ（start() のロジックは不変）。
@@ -35,17 +36,17 @@ const AURA_HEX: Record<string, string> = {
 function deckColors(d: Deck): string[] { return (d.colors || d.color || []) as string[]; }
 function auraOf(d: Deck): string { return AURA_HEX[deckColors(d)[0]] || '#3ec9ff'; }
 
-// VS ステージの片側スロット。デッキ未選択はプレースホルダ、選択済みはリーダー画像がスラムイン。
+// VS ステージの片側の枠。押すと光り（active）、次に一覧でタップしたデッキがここに入る。未選択は「?」、選択済みはリーダー画像がスラムイン。
 function VsSlot({ side, deck, active, oppLabel, onClick }: {
   side: 'me' | 'cpu';
   deck: Deck | undefined;
-  active: boolean; // 現在このスロットのデッキを選んでいるステップか
+  active: boolean; // いま選んでいる枠か
   oppLabel: string; // 相手側スロットの呼び名（CPU対戦='CPU' / 1人回し='相手'）
   onClick: () => void;
 }) {
   const label = side === 'me' ? 'あなた' : oppLabel;
   return (
-    <button className={'vs-slot' + (active ? ' focus' : '')} onClick={onClick} title={label + 'のデッキを選ぶ'}>
+    <button className={'vs-slot' + (active ? ' focus' : '')} onClick={onClick} aria-pressed={active} title={label + 'の枠を選ぶ（次にタップしたデッキが入る）'}>
       <div className="vs-card" style={deck ? ({ ['--aura' as any]: auraOf(deck) }) : undefined}>
         <AnimatePresence mode="popLayout">
           {deck ? (
@@ -82,7 +83,7 @@ export default function DeckSelect() {
   const [listDeck, setListDeck] = useState<Deck | null>(null); // カードリスト表示中のデッキ
   const [delDeck, setDelDeck] = useState<Deck | null>(null);   // 削除確認モーダル
   const [artDeck, setArtDeck] = useState<Deck | null>(null);   // リーダー絵柄（パラレル等）の選択モーダル
-  const [step, setStep] = useState<'me' | 'cpu'>('me');        // ①あなた → ②CPU
+  const [step, setStep] = useState<'me' | 'cpu'>('me');        // いま選んでいる枠
   const [cat, setCat] = useState<DeckCat>('custom');           // グリッドの表示カテゴリ
   const [sharedList, setSharedList] = useState<Deck[]>([]);    // 友達の共有デッキ（CPUに持たせて練習できる）
   const catTouched = useRef(false);                            // ユーザーが手で切り替えたか
@@ -120,14 +121,14 @@ export default function DeckSelect() {
 
   const bump = () => useEngineStore.getState().bump();
 
-  // タップしたデッキ＝現在ステップ（①あなた/②CPU）の選択（ライブ反映）
+  // タップしたデッキを、いま選んでいる枠に入れる（ライブ反映）
   const pickDeck = (d: Deck) => {
     if (!G || !d) return;
     if (!G.sel) G.sel = {};
     if (G.sel[step] !== d.id) { G.sel[step] = d.id; bump(); }
   };
 
-  // 選択中のデッキがグリッドの見える位置に来るように寄せる（ステップ/カテゴリ切替時）
+  // 選択中のデッキがグリッドの見える位置に来るように寄せる（枠/カテゴリの切替時）
   const scrollSelIntoView = () => {
     const el = gridRef.current?.querySelector('.dsg-item.on') as HTMLElement | null;
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
@@ -149,7 +150,7 @@ export default function DeckSelect() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, allDecks.length]);
 
-  // ステップ切替時: そのステップで選択済みのデッキが見える位置へ寄せる。
+  // 枠の切替時: その枠に入っているデッキが見える位置へ寄せる。
   // 別カテゴリのデッキならタブも追随（★catの変更では発火しない＝手動のタブ切替を打ち消さない）
   useEffect(() => {
     const selId = G?.sel?.[step];
@@ -178,7 +179,7 @@ export default function DeckSelect() {
   const meDeck = allDecks.find((d) => d.id === G.sel!.me);
   const cpuDeck = allDecks.find((d) => d.id === G.sel!.cpu);
   const ready = !!(meDeck && cpuDeck);
-  const active: Deck | undefined = step === 'me' ? meDeck : cpuDeck; // 下部の操作ピルは現在ステップの選択デッキに効く
+  const active: Deck | undefined = step === 'me' ? meDeck : cpuDeck; // 下部の操作ピルは、いま選んでいる枠のデッキに効く
 
   async function start() {
     if (!G!.sel!.me || !G!.sel!.cpu) return;
@@ -290,7 +291,7 @@ export default function DeckSelect() {
           <Icon.arrowLeft size={22} />
         </button>
         <span className="bd-title">{solo ? '1人回し' : '対戦'}</span>
-        <span className="bd-note">{solo ? '両方のデッキを自分で操作' : 'デッキをタップで選択'}</span>
+        <span className="bd-note">上の枠を選んでから、入れるデッキをタップ</span>
       </div>
 
       {/* ===== VS ステージ: 選んだリーダー同士が向き合う ===== */}
@@ -308,17 +309,9 @@ export default function DeckSelect() {
         {seg('先攻', [['random', 'ランダム'], ['me', 'あなた'], ['cpu', oppLabel]] as Array<['random' | 'me' | 'cpu', string]>, (G.firstPref || 'random') as 'random' | 'me' | 'cpu', setFirstPref)}
       </div>
 
-      {/* ===== ステップタブ（アンダーライン・金＝VSステージの選択中スロットと対応） + カテゴリ切替 ===== */}
-      <div className="ds-tabsrow">
-        <div className="ds-step">
-          <button className={'ds-step-tab' + (step === 'me' ? ' on' : '')} onClick={() => setStep('me')}>
-            ① あなたのデッキ{meDeck ? <Icon.check size={13} /> : null}
-          </button>
-          <button className={'ds-step-tab' + (step === 'cpu' ? ' on' : '')} onClick={() => setStep('cpu')}>
-            ② {oppLabel} のデッキ{cpuDeck ? <Icon.check size={13} /> : null}
-          </button>
-        </div>
-        {cats.length > 1 ? (
+      {/* ===== マイデッキ ⇄ 共有デッキの切替 ===== */}
+      {cats.length > 1 ? (
+        <div className="ds-tabsrow">
           <button
             className="ds-cat-toggle"
             onClick={() => switchCat(nextCat())}
@@ -327,10 +320,10 @@ export default function DeckSelect() {
             <Icon.repeat size={13} />
             {`${CAT_LABEL[cat]} (${ordered.length})`}
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
-      {/* ===== リーダーグリッド（横4列・残り高さにフィットしてこの枠だけ縦スクロール・タップ=選択） ===== */}
+      {/* ===== リーダーグリッド（残り高さにフィットしてこの中だけ縦スクロール・タップ=選んでいる枠に入る） ===== */}
       <div className="ds-grid" ref={gridRef}>
         {ordered.map((d) => {
           const mine = G.sel!.me === d.id;
@@ -361,7 +354,7 @@ export default function DeckSelect() {
         {!ordered.length ? <div className="ds-grid-empty">{cat === 'custom' ? 'マイデッキがありません。デッキ作成から作ってください' : 'このカテゴリにデッキがありません'}</div> : null}
       </div>
 
-      {/* 選択中デッキ（現在ステップ）の操作（説明は出さない） */}
+      {/* 選んでいる枠のデッキの操作（説明は出さない） */}
       <div className="dsm-actions">
         {active ? <button className="dsm-pill" onClick={() => setListDeck(active)}>カードリスト</button> : null}
         {active?.list ? (

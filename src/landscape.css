@@ -28,6 +28,22 @@
     position: fixed; z-index: 40; right: calc(var(--sr) + 6px); top: 8px; width: 44px; height: 40px; padding: 0; justify-content: center;
   }
 
+  /* ---- デッキ選択: 左に枠（あなた/CPU）と開始ボタン、右に一覧。枠はいつも見えている ---- */
+  .select-wrap.ds2 {
+    display: grid; grid-template-columns: 290px minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    gap: 4px 14px; padding: 4px 10px 0; align-items: start; justify-items: stretch;
+  }
+  .ds2-head { grid-area: 1 / 1; margin: 0; }
+  .vs-stage { grid-area: 2 / 1; }
+  .vs-stage .vs-slot { width: 58px; }
+  .ds-controls { grid-area: 3 / 1; }
+  .ds2 .ds-tabsrow { grid-area: 1 / 1; align-self: center; justify-self: end; width: auto; } /* マイデッキ⇄共有デッキの切替は見出しの右 */
+  .ds2 .ds-grid { grid-area: 1 / 2 / 5 / 3; height: 100%; min-height: 0; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .dsm-actions { grid-area: 5 / 2; align-self: center; }
+  .ds2 .ds-actionbar { grid-area: 5 / 1; }
+  .ds2 .ds-actionbar button { padding: 6px 12px; white-space: nowrap; }
+  .ds2 .ds-start { font-size: 14px; letter-spacing: .04em; }
+
   /* ---- 盤・手札・操作ボタン ---- */
   .felt {
     display: grid; grid-template-rows: minmax(0, 1fr) auto;
