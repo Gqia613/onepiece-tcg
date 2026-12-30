@@ -150,7 +150,7 @@ export type FxEvent =
   | { type: 'fxnote'; id: number; side: Side; label: string; name: string; no?: string }
   | { type: 'banner'; id: number; text: string; cls: 'mine' | 'opp' }
   | { type: 'sumcut'; id: number; no: string; name: string } // 主役級（SEC/SP）登場ミニカットイン
-  | { type: 'reveal'; id: number; side: Side; no: string; name: string; label: string; kind?: 'hand' | 'event' }; // 公開カードの大写し（hand=サーチで手札に／event=イベント・カウンター発動＝大型カットイン）
+  | { type: 'reveal'; id: number; side: Side; no: string; name: string; label: string; kind?: 'hand' | 'event' | 'counter' }; // 公開カードの大写し（hand=サーチで手札に／event=イベント発動＝大型カットイン／counter=カウンター発動＝青い盾）
 
 // ライフから公開されたトリガーカードの大写し演出（TriggerReveal オーバーレイ）。
 export interface TriggerRevealState {

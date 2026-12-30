@@ -1,7 +1,9 @@
 // 公開カードの大写し（fxQueue の type:'reveal'）。
 // 用途:
 //   kind:'hand'  … サーチで「公開して手札に加えた」カード → 控えめ・短い（情報提示が主目的）
-//   kind:'event' … イベント/カウンターの発動カード       → ★大型カットイン（トリガー演出と同格の見せ場）
+//   kind:'event' … イベントの発動カード                 → ★大型カットイン（トリガー演出と同格の見せ場）
+//   kind:'counter' … カウンターイベントの発動カード     → 青い盾。金色の光と揺れは使わない
+//                    （トリガーの演出と見分けがつかないという指摘 2026-12-30）
 // どちらも盤面に残らないカードなので「何が起きたのか分からない」への対処。
 //
 // 設計:
@@ -17,7 +19,7 @@ import { useNetStore } from '../../state/netStore';
 import { IMG, IMG_BIG, IMG_RAW } from '../../engine/img';
 import type { Side } from '../../engine/types';
 
-type Item = { id: number; side: Side; no: string; name: string; label: string; kind: 'hand' | 'event' };
+type Item = { id: number; side: Side; no: string; name: string; label: string; kind: 'hand' | 'event' | 'counter' };
 
 const imgErr = (raw: string) => (e: React.SyntheticEvent<HTMLImageElement>) => {
   const el = e.currentTarget;
@@ -69,7 +71,7 @@ export function CardReveal() {
   useEffect(() => {
     if (!item) return;
     const id = item.id;
-    const t = setTimeout(() => next(id), item.kind === 'event' ? 2600 : 1800);
+    const t = setTimeout(() => next(id), item.kind === 'event' ? 2600 : 1900);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item]);
@@ -77,7 +79,64 @@ export function CardReveal() {
   if (!item) return null;
   const mine = item.side === mySeat;
 
-  /* ---- イベント/カウンター発動: 大型カットイン（激しめ） ----
+  /* ---- カウンター発動: 青い盾が開き、カードを構える（揺れ・放射光・粒子なし） ---- */
+  if (item.kind === 'counter') {
+    const from = mine ? 46 : -46; // 使った側の手札の方向から出す
+    return (
+      <motion.div
+        key={item.id}
+        className={'ev-cut ctr' + (mine ? ' mine' : ' opp')}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 1.5, times: [0, 0.08, 0.8, 1], ease: 'linear' }}
+        onAnimationComplete={() => next(item.id)}
+      >
+        <div className="ev-scrim" />
+        <div className="ev-stage">
+          <motion.svg
+            className="ctr-shield"
+            viewBox="0 0 100 118"
+            aria-hidden="true"
+            initial={{ scale: 0.45, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+          >
+            <path d="M50 2 L95 16 V56 C95 84 75 105 50 116 C25 105 5 84 5 56 V16 Z" />
+            <path className="in" d="M50 9 L88 21 V56 C88 80 71 98 50 108 C29 98 12 80 12 56 V21 Z" />
+          </motion.svg>
+          <div className="ctr-wave" />
+          <motion.div
+            className="ev-chip"
+            initial={{ y: -12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.08, duration: 0.18 }}
+          >
+            {mine ? 'あなた' : '相手'}・{item.label}
+          </motion.div>
+          <motion.img
+            src={IMG_BIG(item.no)}
+            referrerPolicy="no-referrer"
+            decoding="async"
+            alt={item.name}
+            initial={{ y: from, scale: 0.86, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            onError={imgErr(IMG_RAW(item.no))}
+          />
+          <motion.div
+            className="ev-name"
+            initial={{ y: 12, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            transition={{ delay: 0.1, duration: 0.18 }}
+          >
+            {item.name}
+          </motion.div>
+        </div>
+      </motion.div>
+    );
+  }
+
+  /* ---- イベント発動: 大型カットイン（激しめ） ----
      開幕フラッシュ → 回転する放射光の中へカードを叩きつける（着弾でシェイク）
      → 衝撃波リング＋粒子バースト → ラベル＋カード名バナー → フェードアウト。 */
   if (item.kind === 'event') {

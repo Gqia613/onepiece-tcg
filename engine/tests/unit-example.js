@@ -1706,6 +1706,14 @@ function setupG(leaderNo){G.active='me';G.turnSeq=5;G.winner=null;const mkP=(ln,
       const c3=mkc('OP15-067'); P.deck=[c3]; P.life=[];
       await doOp({op:'lifeAddFromDeck',n:1,faceUp:true},{side:'me',self:P.leader});
       ok(c3._faceUp===true, '例40c: 「表向きで加える」効果は表向きのまま'); }
+    // 例41: カウンターイベントは人間もCPUも同じ「カウンター発動」の演出で見せる（CPUは何も出ていなかった 2026-12-30）
+    for(const cpu of [true,false]){ setupG('OP16-001'); const P=G.players.me, O=G.players.cpu; P.isCPU=cpu; P.life=[]; P.deck=Array.from({length:10},()=>mkc('OP15-067'));
+      const ev=Object.keys(C).find(n=>C[n].type==='EVENT'&&C[n].fx&&C[n].fx.counter&&(C[n].cost||0)<=1&&counterEventValue('me',C[n].fx.counter.fx)>=2000);
+      P.hand=[mkc(ev)]; P.don.active=3; const seen=[]; const cr=cardReveal, sp=showPrompt;
+      cardReveal=function(side,no,name,label,kind){seen.push([side,no,label,kind].join('/'));};
+      showPrompt=function(cfg){const o=(cfg.opts||[]).find(x=>x.card&&!x.disabled)||(cfg.opts||[]).find(x=>x.primary)||(cfg.opts||[])[0];if(cfg.onPick)cfg.onPick(o&&o.v);return Promise.resolve(o&&o.v);};
+      G._sim=false; await counterStep('me',O.leader,P.leader); showPrompt=sp; cardReveal=cr;
+      ok(seen[0]==='me/'+ev+'/カウンター発動/counter' && P.trash.some(c=>c.no===ev), '例41: '+(cpu?'CPU':'人間')+'のカウンターイベントを見せる: '+seen.join()); }
   }catch(e){ console.log('EXCEPTION:', e.message); fail++; }
   console.log('ユニットテスト: pass='+pass+' fail='+fail);
   process.exit(fail?1:0);

@@ -44,7 +44,7 @@ describe('CardReveal（公開カードの大写し）', () => {
     expect(document.querySelector('.rv-label')?.textContent).toContain('相手');
   });
 
-  // イベント/カウンター発動は「何を使われたのか」が最も分かりにくいので大型カットインにする
+  // イベント発動は「何を使われたのか」が最も分かりにくいので大型カットインにする
   it('イベント発動は大型カットイン（ev-cut）で見せる', () => {
     render(<CardReveal />);
     act(() => {
@@ -61,15 +61,18 @@ describe('CardReveal（公開カードの大写し）', () => {
     expect(document.querySelector('.reveal-card')).toBeFalsy();
   });
 
-  it('相手のカウンター発動も大型カットイン（相手側の見た目）', () => {
+  it('カウンター発動は青い盾で見せる（トリガーのような放射光・粒子・揺れは出さない）', () => {
     render(<CardReveal />);
     act(() => {
       useEngineStore.getState().pushFx({
-        type: 'reveal', id: 11, side: 'cpu', no: 'OP01-025', name: 'ゴムゴムの銃乱打', label: 'カウンター発動', kind: 'event',
+        type: 'reveal', id: 11, side: 'cpu', no: 'OP01-025', name: 'ゴムゴムの銃乱打', label: 'カウンター発動', kind: 'counter',
       } as any);
     });
-    expect(document.querySelector('.ev-cut')?.className).toContain('opp');
-    expect(document.querySelector('.ev-chip')?.textContent).toContain('相手');
+    expect(document.querySelector('.ev-cut.ctr')?.className).toContain('opp');
+    expect(document.querySelector('.ev-chip')?.textContent).toContain('相手・カウンター発動');
+    expect(document.querySelector('.ev-name')?.textContent).toBe('ゴムゴムの銃乱打');
+    expect(document.querySelector('.ctr-shield')).toBeTruthy();
+    expect(document.querySelector('.ev-rays, .ev-flash, .ev-parts')).toBeFalsy();
   });
 
   it('連続で公開されても取りこぼさず1枚ずつ見せる（キューに積む）', () => {

@@ -7082,7 +7082,7 @@ button.hb-chip:not(.zero):not([disabled]):hover {
   line-height: 1.25;
 }
 
-/* ===== イベント/カウンター発動の大型カットイン（CardReveal kind:'event'）=====
+/* ===== イベント発動の大型カットイン（CardReveal kind:'event'。カウンターは下の .ev-cut.ctr）=====
    盤面に残らないイベントは「何を使われたのか」が分からないため、トリガー演出と同格の見せ場にする。
    非ブロッキング（pointer-events:none）＝ゲーム進行は待たせない。 */
 .ev-cut {
@@ -7255,6 +7255,39 @@ button.hb-chip:not(.zero):not([disabled]):hover {
   color: #ffd9d2;
   border-color: rgba(255, 106, 77, .6);
 }
+
+/* カウンター発動（CardReveal kind:'counter'）: 数値カウンターの光（#57c8ff）とそろえた青い盾。
+   金色の放射光・粒子・揺れはトリガーとイベントの見せ方なので使わない。自分・相手はラベルの色で分ける。 */
+.ev-cut.ctr { --cw: clamp(160px, 40vw, 236px); }
+.ev-cut.ctr .ev-scrim { background: radial-gradient(ellipse at center, rgba(4, 26, 48, .5) 0%, rgba(2, 8, 16, .74) 85%); }
+.ev-cut.ctr .ev-stage img {
+  width: var(--cw);
+  border-color: #9fe0ff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .65), 0 0 34px -4px rgba(87, 200, 255, .8);
+}
+.ctr-shield {
+  position: absolute;
+  z-index: 0;
+  width: calc(var(--cw) * 1.82);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 0 18px rgba(87, 200, 255, .55));
+}
+.ctr-shield path { fill: rgba(28, 110, 170, .42); stroke: #8fdcff; stroke-width: 2; stroke-linejoin: round; }
+.ctr-shield path.in { fill: rgba(87, 200, 255, .12); stroke: rgba(190, 236, 255, .55); stroke-width: .8; }
+.ctr-wave {
+  position: absolute;
+  z-index: 0;
+  width: var(--cw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid rgba(143, 220, 255, .8);
+  opacity: 0;
+  animation: evRing .7s ease-out .1s forwards;
+}
+.ev-cut.ctr .ev-chip { top: -44px; background: linear-gradient(180deg, #d6f2ff, #6fcdff); }
+.ev-cut.ctr.opp .ev-chip { background: linear-gradient(180deg, #ffc0b6, var(--danger-glow, #ff8a8f)); }
+.ev-cut.ctr .ev-name { color: #d9f3ff; background: rgba(4, 16, 30, .9); border-color: rgba(143, 220, 255, .65); }
 
 /* ============ モバイル発熱対策（タッチ端末のみ・E56系） ============
    常時アニメの背景(aurora)の上に backdrop-filter が乗ると、背後が毎フレーム変わる＝

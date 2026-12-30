@@ -199,6 +199,7 @@
   .trig-title-nm { font-size: 14px; }
   .sum-cut .sc-stage img { width: 44vh; }
   .ev-cut .ev-stage img { width: 48vh; }
+  .ev-cut.ctr { --cw: 42vh; }
   .reveal-card img { width: 27vh; }
   .lethal-cut .lc-band { height: 26vh; }
   .lethal-cut .lc-txt { font-size: 22vh; }
