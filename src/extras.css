@@ -131,7 +131,8 @@
     position: absolute; inset: auto auto 0 50%; box-sizing: border-box;
     width: min(100%, calc(var(--cu) * 11.6)); height: calc(100cqh / var(--fit));
     transform-origin: 50% 100%;
-    transform: translateX(-50%) perspective(calc(100cqh / var(--fit) * var(--k))) rotateX(var(--rake));
+    --tilt: translateX(-50%) perspective(calc(100cqh / var(--fit) * var(--k))) rotateX(var(--rake)); --mid: -50%;
+    transform: var(--tilt);
     border: 2px solid transparent;
   }
   .felt.v3d .fxstage { transform-style: preserve-3d; } /* カードを盤から立たせる */
@@ -162,6 +163,38 @@
   .felt.v3d .tabletop, .felt.v3d .fxstage { --cu: min(calc((100cqh / var(--fit) - 60px) / 8.4), calc((100cqw - 16px) / 9), 104px); }
   .felt.v3d .tabletop { border-radius: 12px; box-shadow: 0 0 0 4px #0a1220, 0 18px 40px 8px #000c; }
 }
+
+/* ---- テーブルの回転（1人回しの手番交代。components/fx/tableTurn.ts がクラスを付け外しする） ----
+   .turnout＝前の席から見た盤面の写し、.turnin＝次の席から見た実物。同じ向きに回し、真ん中で写しから実物へ入れ替える。
+   --mid は変形の基準点から盤の中心までのずれ（3D は手前の辺が基準なので -50%）。
+   回っている間は角が画面からはみ出すので、少し引いて見せる（--back）。 */
+.tablestage { --back: .8; }
+@media (max-aspect-ratio: 3/4) { .tablestage { --back: .64; } } /* 縦長の画面は横にした時の幅が大きくはみ出す */
+.tabletop.turnout { position: absolute; inset: 0; pointer-events: none; }
+.tablestage.turning { animation: turnBack var(--turn) both; }
+.tablestage.turning .tabletop { will-change: transform, opacity; }
+.tabletop.turnin { z-index: 1; animation: turnIn var(--turn) both, turnShow var(--turn) linear both; }
+.tablestage.turning .turnout { animation: turnOut var(--turn) both, turnHide var(--turn) linear both; }
+@keyframes turnBack { 0%, 100% { transform: none; animation-timing-function: ease-in-out; } 50% { transform: scale(var(--back)); animation-timing-function: ease-in-out; } }
+@keyframes turnIn {
+  0% { transform: var(--tilt,) translateY(var(--mid, 0px)) rotate(-180deg) translateY(calc(var(--mid, 0px) * -1)); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  100% { transform: var(--tilt,) translateY(var(--mid, 0px)) rotate(0deg) translateY(calc(var(--mid, 0px) * -1)); }
+}
+@keyframes turnOut {
+  0% { transform: var(--tilt,) translateY(var(--mid, 0px)) rotate(0deg) translateY(calc(var(--mid, 0px) * -1)); animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  100% { transform: var(--tilt,) translateY(var(--mid, 0px)) rotate(180deg) translateY(calc(var(--mid, 0px) * -1)); }
+}
+@keyframes turnShow { 0%, 42% { opacity: 0; } 54%, 100% { opacity: 1; } }
+@keyframes turnHide { 0%, 48% { opacity: 1; } 60%, 100% { opacity: 0; } }
+.handzone.turnout { position: absolute; grid-area: auto; box-sizing: border-box; min-height: 0; pointer-events: none; animation: handOut .3s ease-in both; }
+.handzone.turnin { animation: handIn .9s both; }
+@keyframes handOut { to { transform: translateY(46%); opacity: 0; } }
+@keyframes handIn { 0%, 45% { transform: translateY(46%); opacity: 0; animation-timing-function: cubic-bezier(.2, .8, .3, 1); } 100% { transform: none; opacity: 1; } }
+
+/* ---- ホバーしたカードの情報（components/fx/CardPreview.tsx）。左に画像、右に文章 ---- */
+#preview.cardinfo { display: flex; align-items: flex-start; width: max-content; max-width: 500px; }
+#preview.cardinfo img { flex: none; width: 200px; aspect-ratio: 600 / 838; }
+#preview.cardinfo .ci-text { flex: 0 1 auto; width: 290px; box-sizing: border-box; padding: 10px 12px 12px; }
 
 /* ---- 右上のメニュー（項目が多いので、低い画面では中をスクロールさせる） ---- */
 .menu-sheet { max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }

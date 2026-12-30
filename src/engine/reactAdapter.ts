@@ -6,6 +6,7 @@ import { playSfx, setAudioMuted, buzz } from '../audio';
 import { RARITY } from './rarity';
 import { useNetStore } from '../state/netStore';
 import { boardFxReady, onBoard, summonFx, aimFx, clashFx, splitFx, CLASH_MS, LAND_MS, type Outcome } from '../components/fx/boardFx';
+import { tableTurnLeft } from '../components/fx/tableTurn';
 
 // 必要最小の store 面（zustand の useEngineStore が構造的に満たす）
 export interface AdapterStoreApi {
@@ -143,6 +144,8 @@ export function makeReactAdapter(store: AdapterStoreApi, opts?: { mySeat?: () =>
   // ドローの飛翔（デッキ山→手札へカード背面が飛ぶ）。CSSクラス .side.me/.opp は「自席=下段/相手=上段」の意味。
   const drawFly = (side: 'me' | 'cpu') => {
     if (sim()) return;
+    const wait = tableTurnLeft(); // 1人回しでテーブルが回っている間は、山札の位置が定まらない
+    if (wait > 0) { realSetTimeout(() => drawFly(side), wait + 20); return; }
     whenReady(felt, () => {
       const f = felt(); if (!f) return;
       const mine = side === my();

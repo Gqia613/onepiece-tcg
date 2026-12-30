@@ -21,7 +21,7 @@ export function Hand() {
       {hand.length === 0 ? (
         <span className="tip">手札なし</span>
       ) : (
-        <AnimatePresence>
+        <AnimatePresence key={mySeat}>{/* 席が変わったら丸ごと入れ替える（前の席の手札の退場が混ざらないように） */}
           {hand.map((c) => (
             <Card key={c.uid} card={c} ctx="hand" />
           ))}

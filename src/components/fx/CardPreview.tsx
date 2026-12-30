@@ -1,31 +1,38 @@
-// ホバー中カードの効果プレビュー（元 #preview を再利用・カーソル追従）。
+// ホバー中カードの効果プレビュー（元 #preview）。左にカード画像、右に効果の文章。ホバーしたカードの右に出す。
 // store.hover を購読（専用スライス＝盤面は再描画しない）。幅<=1000 では CSS の #preview{display:none!important} で自動非表示。
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useEngineStore } from '../../state/engineStore';
 import { IMG } from '../../engine/img';
 
 const TYPE_JA: Record<string, string> = { CHAR: 'キャラ', EVENT: 'イベント', STAGE: 'ステージ', LEADER: 'リーダー' };
 
+interface Rect { left: number; right: number; top: number; bottom: number }
+const PAD = 12, GAP = 16; // 画面の端・カードとの間隔
+
+// 情報欄の左上の位置。カードの右（入らなければ左）に置き、必ず画面の中に収める。
+// 手札のカードは、右隣の手札や「ターン終了」を隠さないよう、右上に出す。
+export function placePreview(card: Rect, w: number, h: number, vw: number, vh: number, inHand: boolean): { x: number; y: number } {
+  let x = card.right + GAP;
+  if (x + w > vw - PAD) x = card.left - GAP - w;
+  if (x < PAD) x = vw - PAD - w;
+  const y = inHand ? card.top - GAP - h : card.top;
+  return { x: Math.max(PAD, x), y: Math.max(PAD, Math.min(y, vh - PAD - h)) };
+}
+
 export function CardPreview() {
   const hover = useEngineStore((s) => s.hover);
+  const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x: -9999, y: -9999 });
   const [imgOk, setImgOk] = useState(true);
   const lastNo = useRef<string | null>(null);
 
-  // カーソル追従（hover中のみリスナを張る）
-  useEffect(() => {
-    if (!hover) return;
-    const onMove = (e: MouseEvent) => {
-      const W = 200, H = 320, pad = 14;
-      let x = e.clientX + 18, y = e.clientY + 18;
-      if (x + W + pad > window.innerWidth) x = e.clientX - W - 20;
-      if (y + H + pad > window.innerHeight) y = window.innerHeight - H - pad;
-      if (y < pad) y = pad;
-      setPos({ x: Math.max(pad, x), y: Math.max(pad, y) });
-    };
-    window.addEventListener('mousemove', onMove);
-    return () => window.removeEventListener('mousemove', onMove);
-  }, [hover]);
+  // 文章の長さで高さが変わるので、描画される前に実際の大きさを測って置く
+  useLayoutEffect(() => {
+    if (!hover || !box.current) return;
+    const el = document.querySelector<HTMLElement>(`.card[data-uid="${hover.uid}"]`);
+    if (!el) { setPos({ x: -9999, y: -9999 }); return; }
+    setPos(placePreview(el.getBoundingClientRect(), box.current.offsetWidth, box.current.offsetHeight, window.innerWidth, window.innerHeight, !!el.closest('.handzone')));
+  }, [hover, imgOk]);
 
   if (!hover) return null;
   const b = hover.base;
@@ -34,11 +41,11 @@ export function CardPreview() {
   const showPow = b.type === 'CHAR' || b.type === 'LEADER';
 
   return (
-    <div id="preview" style={{ display: 'block', left: pos.x, top: pos.y, width: 200 }}>
+    <div id="preview" className="cardinfo" ref={box} style={{ left: pos.x, top: pos.y }}>
       {imgOk ? (
-        <img src={IMG(hover.no || b.no)} referrerPolicy="no-referrer" decoding="async" alt={b.name} onError={() => setImgOk(false)} />
+        <img key={hover.no || b.no} src={IMG(hover.no || b.no)} referrerPolicy="no-referrer" decoding="async" alt={b.name} onError={() => setImgOk(false)} />
       ) : null}
-      <div style={{ padding: '8px 10px 10px' }}>
+      <div className="ci-text">
         <div style={{ fontWeight: 800, fontSize: 14, color: 'var(--gold-soft)' }}>{b.name}</div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 11.5, color: 'var(--muted)', margin: '4px 0 2px' }}>
           <span>{TYPE_JA[b.type] || b.type}</span>
