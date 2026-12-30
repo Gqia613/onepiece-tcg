@@ -700,7 +700,7 @@
           }
           break;
         }
-        case 'lifeAddFromDeck': { let la = 0; for (let i = 0; i < op.n; i++) { if (!P.deck.length) break; if (op.optional && !(await confirmUse(side, 'ライフに追加', 'デッキの上から1枚をライフの上に加えますか？', '加える', '加えない'))) { if (!la) ctx._declined = true; break; } const c = P.deck.shift(); if (op.faceUp) c._faceUp = true; P.life.unshift(c); la++; } if (la) flog(side, `デッキ上${la}枚をライフに${op.faceUp ? '表向きで' : ''}加えた`); break; } // ★「1枚まで」= optional:true で辞退可（黄はライフ枚数条件を切らない辞退に実益。CPUは常に追加）
+        case 'lifeAddFromDeck': { let la = 0; for (let i = 0; i < op.n; i++) { if (!P.deck.length) break; if (op.optional && !(await confirmUse(side, 'ライフに追加', 'デッキの上から1枚をライフの上に加えますか？', '加える', '加えない'))) { if (!la) ctx._declined = true; break; } const c = P.deck.shift(); c._faceUp = !!op.faceUp; P.life.unshift(c); la++; } if (la) flog(side, `デッキ上${la}枚をライフに${op.faceUp ? '表向きで' : ''}加えた`); break; } // ★「1枚まで」= optional:true で辞退可（黄はライフ枚数条件を切らない辞退に実益。CPUは常に追加）
         case 'flipLifeUp': { if (P.life.length) { P.life[0]._faceUp = true; flog(side, '自分のライフの一番上を表向きにした'); floatOn(P.leader.uid, 'LIFE表', 'heal'); render(); await sleep(160); } break; }
         case 'lifeTrash': { // side:'both'=お互いのライフ上1枚トラッシュ（OP11-102ケイミー）／'opp'=相手のみ／既定=自分。「1枚まで」= optional:true で決定者（効果コントローラー）が辞退可（lifeTrashはfireLifeLeftで相手のライフ離脱時効果を誘発するため辞退が正解の局面がある）
           const sides = op.side === 'both' ? [side, o] : op.side === 'opp' ? [o] : [side];
@@ -947,7 +947,9 @@
           //   黄キッドL(OP10-099)が表向きのライフで毎ターン発動できていた実対戦指摘(2026-07-16)の修正。
           //   ※「上か下から」型の表裏コストは lifeCost(pos:'choose') が担当（そちらは裏向きが残る側を選べば払える）。
           if (!P.life.slice(0, fn).every(l => !l._faceUp)) break;
-          if (!(await confirmUse(side, 'ライフを表向き', `ライフの上から${fn}枚を表向きにして効果を使いますか？`, '表向きにして使う', '使わない'))) break;
+          const flUse = flipHasUse(side, op.then);
+          if (P.isCPU && !flUse) break; // CPUは対象がいないのに表向きにだけしない（人間は合法なので選べる・その旨を表示）
+          if (!(await confirmUse(side, 'ライフを表向き', `ライフの上から${fn}枚を表向きにして効果を使いますか？${flUse ? '' : '<br>※いまは対象がいないので、ライフが表向きになるだけです'}`, '表向きにして使う', '使わない'))) break;
           for (let i = 0; i < fn; i++) if (P.life[i]) P.life[i]._faceUp = true; flog(side, `ライフの上から${fn}枚を表向きにした`); render();
           await runFx(op.then, ctx); break;
         }
@@ -1099,6 +1101,7 @@
           //   コストにできない（既に表向きのライフを「表向きにする」ことはできない＝候補0で不発。黄キッドL指摘と同系）。
           const flipPool = () => { const cand = (flip2 && P.life.length >= 2) ? [P.life[0], P.life[P.life.length - 1]] : [P.life[0]]; return cand.filter(l => l && (act === 'faceUp' ? !l._faceUp : !!l._faceUp)); };
           if ((act === 'faceUp' || act === 'faceDown') && !flipPool().length) { ctx._declined = true; break; }
+          if (act === 'faceUp' && P.isCPU && !flipHasUse(side, op.then)) { ctx._declined = true; break; } // CPUは対象がいないのに表向きにだけしない
           { const lbl = act === 'toHand' ? '手札に加え' : act === 'trash' ? 'トラッシュに置き' : act === 'faceUp' ? '表向きにし' : '裏向きにし'; const where = (pick2 || flip2) ? '上か下から1枚' : '上から1枚'; if (!(await confirmUse(side, 'ライフをコストに', `ライフの${where}を${lbl}て効果を使いますか？`, '使う', undefined, { cls: 'danger' }))) { ctx._declined = true; break; } }
           ctx._committed = true; // コスト支払い＝使用（【ターン1回】の onceゲート消費。辞退だけなら未消費のまま＝ST36-005キッド）
           if (act === 'toHand') {
@@ -1388,7 +1391,7 @@
           if (!look) { flog(side, 'デッキが無くライフ追加できない'); break; }
           const top = P.deck.splice(0, look);
           const c = await chooseCard(side, top, `ライフの上に加えるカード（デッキ上${look}枚・任意）`, 'ownBig', true);
-          if (c) { const idx = top.indexOf(c); if (idx >= 0) top.splice(idx, 1); if (op.faceUp) c._faceUp = true; P.life.unshift(c); floatOn(P.leader.uid, 'LIFE+1', 'heal'); flog(side, `デッキ上${look}枚から1枚をライフ上に${op.faceUp ? '表向きで' : ''}追加`); }
+          if (c) { const idx = top.indexOf(c); if (idx >= 0) top.splice(idx, 1); c._faceUp = !!op.faceUp; P.life.unshift(c); floatOn(P.leader.uid, 'LIFE+1', 'heal'); flog(side, `デッキ上${look}枚から1枚をライフ上に${op.faceUp ? '表向きで' : ''}追加`); }
           for (const r of top) P.deck.push(r); // 残りはデッキの下へ
           await sleep(120);
           break;
@@ -1410,7 +1413,7 @@
             let pickT;
             if (P.isCPU) pickT = RP.life[0];
             else { const v = await showPrompt({ side, title: 'ライフ確認', text: 'デッキの上に置くカードを選択', opts: RP.life.map((c, i) => ({ t: c.base.name, v: 'pick:' + i })) }); const idx = (typeof v === 'string' && v.indexOf('pick:') === 0) ? +v.slice(5) : 0; pickT = RP.life[idx]; }
-            RP.life.splice(RP.life.indexOf(pickT), 1); RP.deck.unshift(pickT); flog(side, 'ライフから1枚をデッキの上に置いた'); await fireLifeLeft(op.side === 'opp' ? o : side);
+            RP.life.splice(RP.life.indexOf(pickT), 1); RP.deck.unshift(faceDown(pickT)); flog(side, 'ライフから1枚をデッキの上に置いた'); await fireLifeLeft(op.side === 'opp' ? o : side);
           } // side:'opp'=相手のライフを見て並べ替え（EB01-052ヴィオラ）。並べ替えの選択者は効果の使用者
           if (RP.life.length <= 1) { if (RP.life.length) flog(side, who + 'のライフを確認'); break; }
           if (P.isCPU) { flog(side, `${who}のライフ${RP.life.length}枚を確認した`); break; }
@@ -1621,6 +1624,22 @@
     }
     function kwJa(k) { return { blocker: 'ブロッカー', rush: '速攻', doubleAttack: 'ダブルアタック', unblockable: 'ブロック不可', banish: 'バニッシュ', rushChar: '速攻：キャラ', attackActive: 'アクティブにもアタック可' }[k] || k; }
     function reset(c) { c.attachedDon = 0; c.rested = false; c.buffs = []; c.kwGrant = []; c.frozen = false; c.negSeq = null; c.noAtkSeq = null; c._faceUp = false; return c; }
+    // ライフを表向きにするコストの先に、いま効く効果があるか（対象ゼロなら false）。
+    // ★CPUの黄キッドL(OP10-099)が、超新星のキャラがいない番の終わりにもライフを表向きにしていた（40戦で136回中63回）対策。
+    function flipHasUse(side, fx) {
+      const P = G.players[side];
+      return (fx || []).some(op => {
+        const f = opFilter(op);
+        if (op.op === 'activateOwnChar') return ownChars(side, f).some(c => op.allowActive || c.rested);
+        if (op.op === 'ko') return op.side !== 'opp' || oppChars(side, f).some(c => !isKoImmune(c));
+        if (op.op === 'powerMod') return op.side !== 'opp' || oppChars(side, f).length > 0;
+        if (op.op === 'koZero') return oppChars(side, f).length > 0;
+        if (op.op === 'donAttach') return P.don.rested > 0;
+        if (op.op === 'donFromDeck') return donTotal(side) < P.donMax;
+        if (op.op === 'cond') return !!checkCond(op.check, side) && flipHasUse(side, op.then);
+        return true;
+      });
+    }
     function faceDown(c) { if (c) c._faceUp = false; return c; } // 手札→ライフへ戻す時は裏向きに（表向きフラグ残留を防ぐ）
 
     /* ノラ/レオ系: 自分の元々パワー7000以下のキャラが相手効果で場を離れる時、代わりのコストで防ぐ（自動） */

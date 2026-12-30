@@ -929,6 +929,7 @@ function setupG(leaderNo){G.active='me';G.turnSeq=5;G.winner=null;const mkP=(ln,
       const k=mkc('ST36-005'); P.chars=[k];
       P.life=[mkc('OP15-067'),mkc('OP15-067'),mkc('OP15-067')];
       P.life[0]._faceUp=true; // 上=表・下=裏 → 下を表向きにして発動できる
+      P.don.rested=2; // 付与するレストのドンがある（無ければCPUは表向きにしない）
       await runFx(C['ST36-005'].fx.act.fx,{side:'me',self:k});
       ok(P.life[2]._faceUp===true, '例16d: 上か下型は裏向きが残る側（下）で払える');
       P.life.forEach(l=>l._faceUp=true); k._actTurn=null;
@@ -1681,6 +1682,30 @@ function setupG(leaderNo){G.active='me';G.turnSeq=5;G.winner=null;const mkP=(ln,
       const c1000=mkc('EB01-041'); // カウンター1000（「カウンターを持たない」ではない＝対象外）
       ok(counterVal(c0,'me')===1000, '例39b: OP17-063はカウンター無しキャラに+1000');
       ok(counterVal(c1000,'me')===1000, '例39b: カウンターを持つキャラは対象外'); }
+    // 例40: ★効果が何も起きていないのにライフが表向きになる（実対戦指摘 2026-12-30）
+    // 40a: CPUの黄キッドL(OP10-099)は、対象の超新星(コスト3〜8)がいない番の終わりにライフを表向きにしない
+    setupG('OP10-099'); { const P=G.players.me; P.isCPU=true;
+      P.chars=[mkc('OP15-067')]; P.life=[mkc('OP15-067'),mkc('OP15-067')]; // 超新星ではないキャラだけ
+      await runFx(C['OP10-099'].fx.onTurnEnd,{side:'me',self:P.leader});
+      ok(P.life.every(l=>!l._faceUp), '例40a: 対象がいなければCPUは表向きにしない'); }
+    // 40b: 人間は対象がいなくても選べる（コストの支払い自体は合法）。その場合は「表向きになるだけ」と表示する
+    setupG('OP10-099'); { const P=G.players.me; P.life=[mkc('OP15-067')]; let txt=''; const sp=showPrompt;
+      showPrompt=function(cfg){txt=cfg.text||'';if(cfg.onPick)cfg.onPick('y');return Promise.resolve('y');};
+      await runFx(C['OP10-099'].fx.onTurnEnd,{side:'me',self:P.leader});
+      ok(P.life[0]._faceUp===true && txt.indexOf('対象がいない')>=0, '例40b: 人間は選べる・対象がいないことを表示');
+      P.chars=[mkc('OP12-118')]; P.life[0]._faceUp=false; txt='';
+      await runFx(C['OP10-099'].fx.onTurnEnd,{side:'me',self:P.leader});
+      ok(txt && txt.indexOf('対象がいない')<0, '例40b: 対象がいる時は表示しない'); showPrompt=sp; }
+    // 40c: 以前ライフで表向きだったカードがデッキに戻り、もう一度ライフに置かれたら裏向き（エネル OP05-098 のライフ補充など）
+    setupG('OP05-098'); { const P=G.players.me; P.isCPU=true; const c=mkc('OP15-067'); c._faceUp=true; P.deck=[c,mkc('OP15-067')];
+      await doOp({op:'lifeAddFromDeck',n:1},{side:'me',self:P.leader});
+      ok(P.life[0]===c && !c._faceUp, '例40c: デッキの上からのライフ追加は裏向き');
+      const c2=mkc('OP15-067'); c2._faceUp=true; P.deck=[c2]; P.life=[];
+      await doOp({op:'lifeAddChoose',look:1},{side:'me',self:P.leader});
+      ok(P.life[0]===c2 && !c2._faceUp, '例40c: デッキを見て加えるライフも裏向き');
+      const c3=mkc('OP15-067'); P.deck=[c3]; P.life=[];
+      await doOp({op:'lifeAddFromDeck',n:1,faceUp:true},{side:'me',self:P.leader});
+      ok(c3._faceUp===true, '例40c: 「表向きで加える」効果は表向きのまま'); }
   }catch(e){ console.log('EXCEPTION:', e.message); fail++; }
   console.log('ユニットテスト: pass='+pass+' fail='+fail);
   process.exit(fail?1:0);
